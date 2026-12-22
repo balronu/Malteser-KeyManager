@@ -11,9 +11,9 @@ Im Rahmen der Schließanlagenumstellung bei den Maltesern in Saarbrücken entsta
 | Datei | Download |
 | --- | --- |
 | Vollständiges Installationspaket inklusive Quellcode | [Aktuelle Stable-Version herunterladen](https://github.com/balronu/Malteser-KeyManager/releases/latest) |
-| Installations- und Benutzerhandbuch (Stand 5.0.1) | [PDF herunterladen](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.1/Malteser_KeyManager_5.0.1_Handbuch.pdf) |
+| Installations- und Benutzerhandbuch (Stand 5.0.2) | [PDF herunterladen](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.2/Malteser_KeyManager_5.0.2_Handbuch.pdf) |
 
-Version 5.0.2 verweist auf das Handbuch aus Release 5.0.1. Die Änderungen der aktuellen Version sind auf der jeweiligen Release-Seite beschrieben.
+Das Handbuch wurde für Version 5.0.2 aktualisiert. Die Änderungen der aktuellen Version sind auf der jeweiligen Release-Seite beschrieben.
 
 [Alle Releases und Versionsinformationen](https://github.com/balronu/Malteser-KeyManager/releases)
 
