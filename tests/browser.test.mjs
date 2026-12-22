@@ -117,7 +117,7 @@ test('Browser bucht lokal, speichert PDF und Projekt, erstellt danach ein histor
   try{
     const page=await app(context);
     assert.equal(await page.title(),'Malteser KeyManager');
-    await page.getByText('Version 5.0.1',{exact:true}).waitFor();
+    await page.getByText('Version 5.0.2',{exact:true}).waitFor();
     await configureFolder(page);await openProject(page,true);await draft(page);
     await page.getByLabel(/^Vorgangsdatum/).fill('13.02.2025');await sign(page);
     await click(page,'Buchen und speichern');
@@ -284,6 +284,51 @@ test('Browser verbindet KleverKey separat und bucht automatisch mit simuliertem 
   } finally {await context.close();}
 });
 
+test('Browser übernimmt bereits zugeordneten Transponder und speichert Bestand sowie PDF',{timeout:40000},async()=>{
+  const context=await browser.newContext({serviceWorkers:'block'});
+  const api={...(await encryptProject({provider:'kleverkey',organization:'101',apiKey:'synthetisch'},password)),format:'km-api-encrypted'};
+  const user={id:1,type:2,firstName:'Test',lastName:'Person'};
+  const card={id:2,deviceHexId:'0011223344556677',name:'Testgerät',user,isSynced:true};
+  const calls=[];
+  try{
+    await context.route('**/kleverkey.php',async route=>{
+      const data=route.request().postDataJSON();calls.push(data.action??data.resource);
+      let result={};
+      if(data.action==='activate')result={token:'a'.repeat(64)};
+      else if(data.action==='assign'){card.user=user;}
+      else if(data.resource==='organization')result={id:101};
+      else if(data.resource){const list=({'users':[user],'devices/smart-cards':[card]})[data.resource]??[];result={items:list,totalItems:list.length};}
+      await route.fulfill({json:{data:result}});
+    });
+    const page=await app(context);await configureFolder(page);await transponder(page);
+    const seed=structuredClone(project);
+    seed.people[0].items=[{id:'vorhandener-transponder',type:'transponder',typeName:'Transponder',
+      serial:card.deviceHexId,permissions:[],state:'held',old:false}];
+    await openProject(page,await encryptProject(seed,password));await sign(page);
+    await page.evaluate(async data=>{
+      const root=await navigator.storage.getDirectory(),handle=await root.getFileHandle('api.json',{create:true});
+      const writer=await handle.createWritable();await writer.write(JSON.stringify(data));await writer.close();
+      window.showOpenFilePicker=async()=>[handle];
+    },api);
+    await click(page,'Buchen und speichern');await click(page,'Ja');
+    await page.getByRole('heading',{name:'KleverKey neu verbinden',exact:true}).waitFor();
+    await click(page,'Datei auswählen / ändern');
+    await page.locator('#workDialog input[type=password]').first().fill(password);
+    await click(page,'KleverKey verbinden und synchronisieren');
+    await page.getByText(/Ergebnis in der Bestandsdatei gespeichert/).waitFor({timeout:15000});
+    const result=await savedProject(page);
+    assert.equal(result.records.length,1);assert.equal(result.records[0].kleverkey.status,'success');
+    assert.equal(calls.filter(action=>action==='assign').length,0);
+    assert.equal(result.people[0].items.length,1);
+    assert.equal(result.people[0].items[0].id,'vorhandener-transponder');
+    assert.equal(await page.evaluate(async()=>{
+      const files=[];for await(const name of (await navigator.storage.getDirectory()).keys())files.push(name);
+      return files.filter(name=>name.endsWith('.pdf')).length;
+    }),1);
+    assert.ok(!calls.some(action=>action==='groups'||action==='detach'));
+  } finally {await context.close();}
+});
+
 test('PWA-Update ersetzt alte Caches und behält die Einstellungen',{timeout:30000,skip:!process.env.KM_PRIOR_INSTALLATION},async()=>{
   const context=await browser.newContext();
   const marker=join(temp,'prior');await writeFile(marker,'1');
@@ -300,9 +345,9 @@ test('PWA-Update ersetzt alte Caches und behält die Einstellungen',{timeout:300
       await caches.open(unrelated);
       return {
         previous:[...await caches.keys()].filter(name=>
-          name==='malteser-keymanager:'+main+':5.0.0-r2'||
-          name==='malteser-mobil-terminal:'+terminal+':5.0.0-r2'),
-        current:['malteser-keymanager:'+main+':5.0.1','malteser-mobil-terminal:'+terminal+':5.0.1'],
+          name==='malteser-keymanager:'+main+':5.0.1'||
+          name==='malteser-mobil-terminal:'+terminal+':5.0.1'),
+        current:['malteser-keymanager:'+main+':5.0.2','malteser-mobil-terminal:'+terminal+':5.0.2'],
         unrelated
       };
     });
@@ -313,11 +358,11 @@ test('PWA-Update ersetzt alte Caches und behält die Einstellungen',{timeout:300
     await page.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});
     await Promise.all([page.waitForEvent('framenavigated',{predicate:frame=>frame===page.mainFrame()}),
       click(page,'Anwendung aktualisieren')]);
-    await page.getByText('Version 5.0.1',{exact:true}).waitFor();
+    await page.getByText('Version 5.0.2',{exact:true}).waitFor();
     await terminal.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});
     await Promise.all([terminal.waitForEvent('framenavigated',{predicate:frame=>frame===terminal.mainFrame()}),
       click(terminal,'Terminal aktualisieren')]);
-    await terminal.getByText('Version 5.0.1',{exact:true}).waitFor();
+    await terminal.getByText('Version 5.0.2',{exact:true}).waitFor();
     assert.equal(await terminal.title(),'Malteser KeyManager');
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),snapshot);
     assert.equal(await page.title(),'Malteser KeyManager');
@@ -331,8 +376,8 @@ test('PWA-Update ersetzt alte Caches und behält die Einstellungen',{timeout:300
         !!await mobile.match('/js/model-core.mjs'),!!await app.match('/js/app-beta4.mjs')];
     },cacheNames.current),[true,true,true,false]);
     await context.setOffline(true);await page.reload();await terminal.reload();
-    await page.getByText('Version 5.0.1',{exact:true}).waitFor();
-    await terminal.getByText('Version 5.0.1',{exact:true}).waitFor();
+    await page.getByText('Version 5.0.2',{exact:true}).waitFor();
+    await terminal.getByText('Version 5.0.2',{exact:true}).waitFor();
   } finally {await rm(marker,{force:true});await context.close();}
 });
 

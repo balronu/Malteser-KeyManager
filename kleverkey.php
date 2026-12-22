@@ -51,7 +51,7 @@ function uidValue(mixed $value): string {
     return $value;
 }
 
-function requestKleverKey(string $base, string $key, string $method, string $path, ?array $payload = null): ?array {
+function requestKleverKey(string $base, string $key, string $method, string $path, ?array $payload = null, ?callable $confirmConflict = null): ?array {
     if (!function_exists('curl_init')) fail(503, 'PHP-cURL fehlt.');
     $curl = curl_init('https://api.kleverkey.com' . $base . $path);
     $response = '';
@@ -81,6 +81,10 @@ function requestKleverKey(string $base, string $key, string $method, string $pat
         fail(502, $errno === CURLE_OPERATION_TIMEDOUT ? 'Zeitüberschreitung bei KleverKey.' : 'Netzwerkfehler oder unvollständige KleverKey-Antwort.');
     }
     if ($code < 200 || $code >= 300) {
+        if ($confirmConflict !== null && in_array($code,[400,409,422],true)) {
+            $confirmed = $confirmConflict();
+            if ($confirmed !== null) return $confirmed;
+        }
         $message = match ($code) {
             400 => 'KleverKey hat die Anfrage abgelehnt.',
             401 => 'KleverKey-Anmeldung fehlgeschlagen.',
@@ -404,9 +408,21 @@ function assignCard(string $base, string $key, array $input, string $action): ?a
     if (!is_bool($input['managed'])) fail(400,'Ungültiger Benutzertyp.');
     if ($owner === $user) return $card;
     if ($owner !== null) fail(409,'Das KleverKey-Medium ist bereits zugeordnet.');
-    requireNoCard($base,$key,$user);
+    $hasCard = userHasCard($base,$key,$user);
+    $card = readCard($base,$key,$device);
+    $owner = $card['user']['id'] ?? null;
+    if ($owner === $user) return $card;
+    if ($owner !== null) fail(409,'Das KleverKey-Medium ist inzwischen einer anderen Person zugeordnet.');
+    if ($hasCard) fail(409,'Der Benutzer besitzt bereits ein anderes KleverKey-Medium.');
     $managed = $input['managed'] ? '/managed' : '';
-    return requestKleverKey($base,$key,'PUT',"/users$managed/$user/smart-cards/$device",['name'=>nameValue($input['name'])]);
+    return requestKleverKey($base,$key,'PUT',"/users$managed/$user/smart-cards/$device",
+        ['name'=>nameValue($input['name'])], static function () use ($base,$key,$device,$user): ?array {
+            $current = readCard($base,$key,$device);
+            $owner = $current['user']['id'] ?? null;
+            if ($owner === $user) return $current;
+            if ($owner !== null) fail(409,'Das KleverKey-Medium ist inzwischen einer anderen Person zugeordnet.');
+            return null;
+        });
 }
 function readCard(string $base, string $key, int $id): array {
     $card = requestKleverKey($base,$key,'GET','/devices/smart-cards/'.$id);
@@ -414,12 +430,12 @@ function readCard(string $base, string $key, int $id): array {
         (isset($card['user']) && (!is_array($card['user']) || !is_int($card['user']['id'] ?? null)))) fail(502,'KleverKey-Medienzuordnung unvollständig.');
     return $card;
 }
-function requireNoCard(string $base, string $key, int $user): void {
-    if (listedItemExists($base,$key,"/users/$user/devices",static function(array $item): bool {
+function userHasCard(string $base, string $key, int $user): bool {
+    return listedItemExists($base,$key,"/users/$user/devices",static function(array $item): bool {
         $type = $item['type'] ?? null;
         if (!in_array($type,[1,2,3],true)) fail(502,'KleverKey-Benutzermedien unvollständig.');
         return $type === 3;
-    })) fail(409,'Der Benutzer besitzt bereits ein KleverKey-Medium.');
+    });
 }
 function listedItemExists(string $base, string $key, string $path, callable $predicate): bool {
     $seen = [];

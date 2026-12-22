@@ -18,7 +18,7 @@ for folder in ('js', 'terminal', 'vendor'):
             files.add(path.relative_to(root).as_posix())
 for worker in ('sw.js', 'terminal/sw.js'):
     source = (root / worker).read_text()
-    assert "CACHE_PREFIX+'5.0.1" in source
+    assert "CACHE_PREFIX+'5.0.2" in source
     for asset in re.findall(r"'([.][.]?/[^']*)'", source.split('const ASSETS=')[1].split('];')[0]):
         path = (root / Path(worker).parent / asset).resolve()
         target = path / 'index.html' if path.is_dir() else path

@@ -24,6 +24,21 @@ function curl_exec(object $handle): bool {
     global $fixtures,$calls,$scenario;
     $options=$handle->options;
     $method=$options[CURLOPT_CUSTOMREQUEST];
+    if (!str_contains($handle->url,'/access-groups/')) {
+        $GLOBALS['mediaCalls'][] = [$method,parse_url($handle->url,PHP_URL_PATH)];
+        if ($method==='PUT') {
+            verify(str_ends_with($handle->url,'/users/managed/24/smart-cards/80'),'Eindeutige Benutzer- und Medien-ID');
+            if ($scenario==='media-assigned') $GLOBALS['mediaOwner']=24;
+            if ($scenario==='media-foreign') $GLOBALS['mediaOwner']=25;
+            $handle->status=409;
+            return true;
+        }
+        verify($method==='GET','Medienprüfung muss lesen');
+        $response=str_contains($handle->url,'/users/24/devices?') ? ['items'=>[],'totalItems'=>0] :
+            ['id'=>80,'user'=>$GLOBALS['mediaOwner']===null?null:['id'=>$GLOBALS['mediaOwner']]];
+        $options[CURLOPT_WRITEFUNCTION]($handle,json_encode($response,JSON_THROW_ON_ERROR));
+        return true;
+    }
     $groupId=(int)basename($handle->url);
     $group=&$fixtures[$groupId];
     $call=[$method,$groupId,$options[CURLOPT_HTTPHEADER],$options[CURLOPT_POSTFIELDS]??null];
@@ -88,3 +103,17 @@ foreach (['policy-changed','no-effect'] as $variant) {
     verify($journal==='manual' && $methods()===['GET','PATCH','GET'],'Kontrollabruf und manuelle Prüfung');
 }
 echo "9 KleverKey-PHP-Prüffälle bestanden\n";
+
+
+eval(substr($source,strpos($source,'function assignCard(')));
+function nameValue(mixed $value): string {return (string)$value;}
+$assign=static fn()=>assignCard('/synthetic','test',['userId'=>24,'deviceId'=>80,'managed'=>true,'name'=>'Testmedium'],'assign');
+foreach ([['',24,true,0],['',25,false,0],['media-assigned',null,true,1],['media-foreign',null,false,1],['media-unchanged',null,false,1]]
+    as [$scenario,$mediaOwner,$success,$writes]) {
+    $mediaCalls=[];
+    if ($success) verify($assign()['user']['id']===24,'Zuweisung nur für bestätigten, richtigen Besitzer erfolgreich');
+    else $expect(409,$assign);
+    verify(count(array_filter($mediaCalls,static fn($call)=>$call[0]==='PUT'))===$writes,'Keine wiederholte oder fremde Zuweisung');
+    if ($writes===1) verify(end($mediaCalls)===['GET','/synthetic/devices/smart-cards/80'],'Konflikt mit Medien-GET prüfen');
+}
+echo "5 KleverKey-PHP-Medienprüffälle bestanden\n";

@@ -235,3 +235,46 @@ test('KleverKey und Terminal teilen Zeitoptionen; nur das Terminal kann dauerhaf
   assert.deepEqual(idleOptions(true).map(([value])=>value),[...IDLE_MINUTES,0]);
   assert.equal(idleMinutes(0),15);assert.equal(idleMinutes(0,15,true),0);
 });
+
+test('KleverKey akzeptiert eine zwischen Planung und Ausführung bestätigte Zuordnung und bucht nur die Gruppe',async()=>{
+  const snapshot=state([{...card}]);
+  snapshot.groups.push({id:9,name:'Neu',users:[]});
+  const plan=planKleverKey(transaction,[{...next,permissions:['Neu [#9]']}],snapshot,{organization:'Org',mode:'production'});
+  snapshot.cards[0].user=user;
+  const calls=[];
+  const result=await executeBooking(booking(plan.intent),{read:async()=>snapshot,write:async op=>{
+    calls.push(op.action);snapshot.groups[1].users.push(user);
+  },save:()=>{},allowed:()=>true,lost:()=>false});
+  assert.equal(result.status,'success');assert.deepEqual(calls,['group']);
+});
+
+test('KleverKey erkennt den bereits durchgeführten Tausch bei Buchung und Wiederaufnahme',async()=>{
+  const returned={serial:'1000',movement:'return',permissions:[]};
+  const snapshot=state([{...old},{...card}]);
+  const options={organization:'Org',mode:'production'};
+  const previous=planKleverKey(transaction,[returned,next],snapshot,options);
+  snapshot.cards[0].user=null;snapshot.cards[1].user=user;
+  const fresh=planKleverKey(transaction,[returned,next],snapshot,options);
+  assert.deepEqual(fresh.errors,[]);assert.equal(fresh.intent.next.assigned,true);
+  for(const entry of [booking(previous.intent),{...booking(previous.intent),status:'partial',progress:{detach:'done',assign:'rejected'}},booking(fresh.intent)]){
+    const result=await executeBooking(entry,{read:async()=>snapshot,write:assert.fail,save:()=>{},allowed:()=>true,lost:()=>false});
+    assert.equal(result.status,'success');
+  }
+  snapshot.cards[0].user=other;
+  assert.ok(planKleverKey(transaction,[returned,next],snapshot,options).errors.length);
+});
+
+test('KleverKey bestätigt eine doppelt gemeldete Zuweisung nur nach dem erneuten Abruf der exakten IDs',async()=>{
+  for(const finalOwner of [user,other,null]){
+    const snapshot=state([{...card}]),plan=build(snapshot);
+    const calls=[];
+    const result=await executeBooking(booking(plan.intent),{read:async()=>snapshot,write:async op=>{
+      calls.push(op.action);
+      snapshot.cards[0].user=finalOwner;
+      throw Object.assign(Error('KleverKey meldet einen Konflikt.'),{definitive:true});
+    },save:()=>{},allowed:()=>true,lost:()=>false});
+    assert.equal(result.status==='success',finalOwner===user);
+    assert.deepEqual(calls,['assign']);
+    if(finalOwner===other)assert.match(result.message,/#2/);
+  }
+});

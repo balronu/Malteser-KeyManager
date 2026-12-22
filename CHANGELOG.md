@@ -1,5 +1,11 @@
 # Änderungsübersicht
 
+## 5.0.2 Stable
+
+- Bereits korrekte KleverKey-Medienzuordnungen werden anhand der Benutzer- und Medien-ID übernommen. Nach einem Zuweisungskonflikt prüft ein erneuter Abruf den tatsächlichen Besitzer.
+- Ausgaben, bereits ausgeführte Tausche und offene Buchungen werden ohne wiederholte Medienzuweisung fortgesetzt. Fremde Zuordnungen bleiben gesperrt.
+- Die bestehende PATCH-Gruppenverwaltung bleibt erhalten. Beide Service Worker verwenden die Revision 5.0.2.
+
 ## 5.0.1 Stable
 
 - KleverKey-Gruppenmitgliedschaften verwenden `PATCH` mit `Add` oder `Remove`, dem Pfad `/userId` und einer einzelnen Benutzer-ID als JSON-String.

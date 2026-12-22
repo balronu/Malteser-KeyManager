@@ -104,7 +104,6 @@ export function planKleverKey(tx, items, state, {organization, mode, userId, reg
     const oldSerial = old && serial(old.serial), newSerial = next && serial(next.serial);
     const oldCard = old && oldSerial && cardBySerial(cards,oldSerial);
     const newCard = next && newSerial && cardBySerial(cards,newSerial);
-    if (old && (!user || !oldCard || oldCard.user?.id !== user.id)) throw Error('Rückgabe oder Verlust stimmt nicht mit der KleverKey-Zuordnung überein.');
     if (next && (!newSerial || newSerial === oldSerial)) throw Error('Bitte eine andere eindeutige Mediennummer für die Ausgabe angeben.');
     if (next && (next.condition === 'Verloren' || lost(newSerial))) throw Error('Dieses Medium ist im Bestand als verloren dokumentiert.');
     if (next && newCard?.user && newCard.user.id!==user?.id) {
@@ -112,6 +111,9 @@ export function planKleverKey(tx, items, state, {organization, mode, userId, reg
       throw Error('Medium '+newSerial+' ist bereits '+(userName(holder)||'dem Benutzer')+' [#'+holder.id+'] zugeordnet.');
     }
     const assigned=!!(next&&user&&newCard?.user?.id===user.id);
+    const swapAlreadyCompleted = old?.movement === 'return' && assigned && oldCard && oldCard.user == null;
+    if (old && (!user || !oldCard || (oldCard.user?.id !== user.id && !swapAlreadyCompleted)))
+      throw Error('Rückgabe oder Verlust stimmt nicht mit der KleverKey-Zuordnung überein.');
     const previous=oldCard??(next&&!assigned?held[0]:null);
     const name = next && (next.label?.trim() || newCard?.name || newSerial);
     let register = null;
@@ -196,12 +198,20 @@ export async function executeBooking(booking, {read,write,save,allowed,lost}) {
     } else {
       requireState(!state.users.some(u => norm(userName(u)) === norm(userName(person))), 'Es gibt inzwischen einen Namensgleichstand. Bitte Benutzerzuordnung prüfen.');
     }
-    requireState(!old || outgoing?.id === old.id && (outgoing.user?.id === uid || outgoing.user == null && !!progress.detach), 'Zuordnung des bisherigen Mediums hat sich geändert.');
+
     requireState(!next || !incoming || (next.id ?? progress.cardId ?? incoming.id) === incoming.id, 'ID des neuen Mediums hat sich geändert.');
     requireState(!next || !next.id || !!incoming, 'Das bestätigte neue Medium fehlt.');
     requireState(!next || next.id || !incoming || !!progress.register, 'Das neue Medium wurde zwischenzeitlich registriert.');
     if (incoming && next && !next.id && progress.register) progress.cardId = incoming.id;
-    requireState(!incoming?.user || uid !== null && incoming.user.id === uid && !!(next.assigned || progress.assign || progress.create), 'Das neue Medium ist bereits zugeordnet.');
+    const assigned = uid !== null && incoming?.user?.id === uid;
+    if (incoming?.user && !assigned) {
+      const holder=state.users.find(u=>u.id===incoming.user.id)??incoming.user;
+      throw new ReviewError('Das neue Medium ist bereits '+(userName(holder)||'einer anderen Person')+' [#'+holder.id+'] zugeordnet.');
+    }
+    requireState(!next?.assigned || assigned,'Die bestätigte Zuordnung des neuen Mediums ist nicht mehr vorhanden.');
+    requireState(!old || (uid !== null && outgoing?.id === old.id &&
+      (outgoing.user?.id === uid || (outgoing.user == null && (progress.detach || assigned)))),
+      'Zuordnung des bisherigen Mediums hat sich geändert.');
     requireState(!uid || state.cards.every(c => c.user?.id !== uid || [old?.id,incoming?.id].includes(c.id)), 'Die Person besitzt inzwischen ein anderes Medium.');
     if (progress.detach === 'done') requireState(outgoing?.user == null, 'Das bereits entzogene Medium wurde erneut zugeordnet.');
     if (progress.assign === 'done' || progress.create === 'done') requireState(incoming?.user?.id === uid, 'Das überprüfte neue Medium ist nicht mehr zugeordnet.');
@@ -269,7 +279,7 @@ export async function executeBooking(booking, {read,write,save,allowed,lost}) {
         s=>({action:'group',groupId:id,userId:s.uid,member}));
     }
     const final = await load();
-    if(intent.next?.assigned)requireState(final.incoming?.user?.id===final.uid,'Die bestehende Zuordnung ist nicht mehr vorhanden.');
+    if(intent.next)requireState(final.uid !== null && final.incoming?.user?.id === final.uid,'Die Zuordnung des neuen Mediums ist nicht bestätigt.');
     const manualGroups = !equal(final.membership,intent.desired);
     const notice = [
       intent.next && 'Neues Medium: ' + sync(final.incoming?.isSynced),

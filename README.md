@@ -4,12 +4,12 @@
 
 Im Rahmen der Schließanlagenumstellung bei den Maltesern in Saarbrücken entstand eine webbasierte Anwendung zur Verwaltung von Schlüsseln, Transpondern, Chips und Zutrittskarten. Ziel ist es, Verwaltungsaufwand und doppelte Dateneingaben zu reduzieren und Vorgänge digital nachvollziehbar zu dokumentieren.
 
-## Download – Version 5.0.1 Stable
+## Download – Version 5.0.2 Stable
 
 | Datei | Download |
 | --- | --- |
-| Vollständiges Installationspaket inklusive Quellcode | [ZIP herunterladen](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.1/Malteser_KeyManager_5.0.1_Stable.zip) |
-| Installations- und Benutzerhandbuch (22 Seiten) | [PDF herunterladen](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.1/Malteser_KeyManager_5.0.1_Handbuch.pdf) |
+| Vollständiges Installationspaket inklusive Quellcode | [ZIP herunterladen](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.2/Malteser_KeyManager_5.0.2_Stable.zip) |
+| Installations- und Benutzerhandbuch (Stand 5.0.1) | [PDF herunterladen](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.1/Malteser_KeyManager_5.0.1_Handbuch.pdf) |
 
 [Alle Releases und Versionsinformationen](https://github.com/balronu/Malteser-KeyManager/releases)
 
@@ -53,9 +53,9 @@ Die gesamte Anwendung wurde mithilfe künstlicher Intelligenz entwickelt. Von de
 
 ## Entwicklungsstand
 
-Version **5.0.1 Stable** ändert KleverKey-Gruppenmitgliedschaften per PATCH. Der KeyManager liest vor und nach der Änderung den Gruppenstand. Zeitgesteuerte Gruppen werden bis zur praktischen Prüfung in einer freigegebenen KleverKey-Testorganisation weiterhin im Portal bearbeitet. Der Quellcode ist im Quellstand des Releases und im vollständigen Installationspaket enthalten.
+Version **5.0.2 Stable** übernimmt eine bereits korrekte KleverKey-Medienzuordnung und führt den Vorgang weiter. Bei einem Konflikt prüft der KeyManager die Zuordnung anhand der eindeutigen IDs erneut. Gruppenmitgliedschaften werden weiterhin per PATCH aktualisiert. Zeitgesteuerte Gruppen bleiben bis zur gesonderten Praxisprüfung von der Automatisierung ausgenommen.
 
-[Änderungsübersicht](CHANGELOG.md) · [Prüfbericht](PRUEFBERICHT_5.0.1.md) · [Vorheriges Release 5.0.0](https://github.com/Balronu/Malteser-KeyManager/releases/tag/v5.0.0)
+[Änderungsübersicht](CHANGELOG.md) · [Prüfbericht](PRUEFBERICHT_5.0.2.md) · [Vorheriges Release 5.0.0](https://github.com/Balronu/Malteser-KeyManager/releases/tag/v5.0.0)
 
 Vor einem produktiven Einsatz sind Datenschutz, Zugriffsschutz und die tatsächliche Wirksamkeit elektronischer Zutrittsberechtigungen vor Ort zu prüfen. Gezeichnete Unterschriften sind keine qualifizierten elektronischen Signaturen.
 

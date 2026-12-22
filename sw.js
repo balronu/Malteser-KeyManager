@@ -1,7 +1,7 @@
 const SCOPE=self.registration.scope;
 const CACHE_PREFIX='malteser-keymanager:'+SCOPE+':';
 const LEGACY_PREFIX='malteser-keymanager-beta5:'+SCOPE+':';
-const CACHE=CACHE_PREFIX+'5.0.1';
+const CACHE=CACHE_PREFIX+'5.0.2';
 const ASSETS=[
   './','./index.html','./style.css','./manifest.webmanifest','./malteser-logo.jpg',
   './icon-192.png','./icon-512.png','./schluessel-icon.png',

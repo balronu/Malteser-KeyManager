@@ -1,7 +1,7 @@
 const SCOPE=self.registration.scope;
 const CACHE_PREFIX='malteser-mobil-terminal:'+SCOPE+':';
 const LEGACY_PREFIX='malteser-mobil-terminal-beta5:'+SCOPE+':';
-const CACHE=CACHE_PREFIX+'5.0.1';
+const CACHE=CACHE_PREFIX+'5.0.2';
 const ASSETS=[
   './','./index.html','./manifest.webmanifest','./main.mjs',
   '../style.css','../malteser-logo.jpg','../icon-192.png','../icon-512.png','../schluessel-icon.png',
