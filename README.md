@@ -4,12 +4,12 @@
 
 Im Rahmen der Schließanlagenumstellung bei den Maltesern in Saarbrücken entstand eine webbasierte Anwendung zur Verwaltung von Schlüsseln, Transpondern, Chips und Zutrittskarten. Ziel ist es, Verwaltungsaufwand und doppelte Dateneingaben zu reduzieren und Vorgänge digital nachvollziehbar zu dokumentieren.
 
-## Download – Version 5.0.0 Stable
+## Download – Version 5.0.1 Stable
 
 | Datei | Download |
 | --- | --- |
-| Vollständiges Installationspaket inklusive Quellcode | [ZIP herunterladen](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.0/Malteser_KeyManager_5.0.0.zip) |
-| Installations- und Benutzerhandbuch (22 Seiten) | [PDF herunterladen](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.0/Malteser_KeyManager_5.0.0_Handbuch.pdf) |
+| Vollständiges Installationspaket inklusive Quellcode | [ZIP herunterladen](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.1/Malteser_KeyManager_5.0.1_Stable.zip) |
+| Installations- und Benutzerhandbuch (22 Seiten) | [PDF herunterladen](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.1/Malteser_KeyManager_5.0.1_Handbuch.pdf) |
 
 [Alle Releases und Versionsinformationen](https://github.com/balronu/Malteser-KeyManager/releases)
 
@@ -53,7 +53,9 @@ Die gesamte Anwendung wurde mithilfe künstlicher Intelligenz entwickelt. Von de
 
 ## Entwicklungsstand
 
-Version **5.0.0 Stable** wurde nach Angaben des Entwicklers abgenommen. Das Installationspaket einschließlich Quellcode und das PDF-Handbuch stehen im veröffentlichten Release zum Download bereit. Der Quellcode liegt derzeit im Installations-ZIP und nicht als einzelne Dateien im Hauptbranch vor. Das Handbuch enthält noch redaktionelle Hinweise auf die zum Zeitpunkt seiner Erstellung ausstehende Stable-Abnahme. Weitere Praxiserfahrungen fließen in die Entwicklung ein.
+Version **5.0.1 Stable** ändert KleverKey-Gruppenmitgliedschaften per PATCH. Der KeyManager liest vor und nach der Änderung den Gruppenstand. Zeitgesteuerte Gruppen werden bis zur praktischen Prüfung in einer freigegebenen KleverKey-Testorganisation weiterhin im Portal bearbeitet. Der Quellcode ist im Quellstand des Releases und im vollständigen Installationspaket enthalten.
+
+[Änderungsübersicht](CHANGELOG.md) · [Prüfbericht](PRUEFBERICHT_5.0.1.md) · [Vorheriges Release 5.0.0](https://github.com/Balronu/Malteser-KeyManager/releases/tag/v5.0.0)
 
 Vor einem produktiven Einsatz sind Datenschutz, Zugriffsschutz und die tatsächliche Wirksamkeit elektronischer Zutrittsberechtigungen vor Ort zu prüfen. Gezeichnete Unterschriften sind keine qualifizierten elektronischen Signaturen.
 
