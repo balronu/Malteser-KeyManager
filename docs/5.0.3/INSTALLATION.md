@@ -2,11 +2,11 @@
 
 **Stable – Freigabe durch den Projektverantwortlichen · 23.12.2026**
 
-Diese Anleitung beschreibt Neuinstallation, Update und Ersteinrichtung ohne Datenbank. Die praktische Einrichtung wurde auf KeyHelp nachvollzogen. Der Quellcode des letzten Installationspakets konnte bei dieser Redaktion nicht erneut entpackt werden; die Anleitung beruht auf der gemeldeten 5.0.3-Implementierung, der Vorversion und den praktischen Screenshots. Es werden keine zusätzlichen Testergebnisse behauptet.
+Diese Anleitung beschreibt Neuinstallation, Update und Ersteinrichtung ohne Datenbank. Die praktische Einrichtung wurde auf KeyHelp nachvollzogen. Die Anleitung wurde mit den mitgelieferten Installations- und Serveradministrationshinweisen des freigegebenen 5.0.3-Pakets abgeglichen. Die beschriebenen Praxisbeobachtungen und die gemeldeten Paketprüfungen sind keine neue vollständige technische Abnahme.
 
 ## 1. Was wird benötigt?
 
-- Ein HTTPS-Webhosting, das die mitgelieferten PHP-Endpunkte ausführt. PHP 8.1+ mit cURL und gültigem TLS-Zertifikatsspeicher war bereits Voraussetzung der Vorversion; die genauen Anforderungen des 5.0.3-Pakets stehen in dessen INSTALLATION.md.
+- Ein HTTPS-Webhosting, das die mitgelieferten PHP-Endpunkte ausführt. PHP ab 8.1 mit Sitzungsunterstützung und OpenSSL; für KleverKey zusätzlich PHP-cURL und einen gültigen TLS-Zertifikatsspeicher.
 - Schreibzugriff auf den Anwendungsordner über Hosting-Dateimanager oder SFTP.
 - Für Serverkonten, zentrale Einstellungen, KleverKey und geschützte serverseitige Dienste: ein **dauerhafter, privater, durch PHP beschreibbarer Ordner außerhalb sämtlicher öffentlich ausgelieferter Website-Verzeichnisse**.
 - Aktueller Browser. Für mobil erfasste QR-Codes Kamera freigeben. Direkter Dateizugriff ist browserabhängig.
@@ -114,13 +114,13 @@ Falls der Hoster eine Variable `KM_PRIVATE_DIR` gesetzt hat, hat diese laut Assi
 
 ## 7. Administrator anlegen, alte Einstellungen übernehmen
 
-1. Im Dialog **Server einrichten** einen persönlichen Admin-Benutzernamen und ein eigenes starkes Passwort wählen.
+1. Im Dialog **Server einrichten** einen persönlichen Admin-Benutzernamen und ein eigenes starkes Passwort mit mindestens zwölf Zeichen wählen.
 2. Unter **Vorhandene Einstellungen importieren (optional)** den vollständigen Einstellungs-Export auswählen. Nicht die Profil- oder API-Datei verwechseln. Die angezeigte Anzahl der Gliederungsprofile kontrollieren. Ohne Export kann die Anwendung vorhandene lokale Einstellungen zur Übernahme anbieten.
-3. **Freigabedatei herunterladen** drücken. Diese neue Datei ist nicht storage-location.php.
+3. **Freigabedatei herunterladen** drücken. Diese neue Datei heißt normalerweise `KeyManager-Freigabe.txt` (bei älteren PHP-Ständen ggf. `setup-authorization.php`). Sie ist nicht `storage-location.php`.
 4. Die einmalige Freigabedatei über den Hosting-Dateimanager unverändert neben index.html hochladen. Das Browserfenster offen lassen.
 5. **Server einrichten** drücken.
 6. Erfolgskriterien: Benutzername erscheint statt Anmelden; Meldung „Servereinstellungen geladen“; richtige Gliederung und Dienstbereiche; Warnung zum privaten Speicher verschwunden.
-7. Einmalige Freigabedatei nicht archivieren oder weitergeben. Kontrollieren, dass sie nach der Einrichtung nicht mehr zur erneuten Einrichtung nutzbar ist.
+7. Einmalige Freigabedatei nicht archivieren oder weitergeben. Falls die Datei im Hosting-Dateimanager noch vorhanden ist, nach erfolgreicher Einrichtung entfernen. Kontrollieren, dass sie nicht erneut zur Einrichtung nutzbar ist.
 
 Bei einer bereits eingerichteten Installation normal anmelden und keine zweite Ersteinrichtung erzwingen. Falls das Formular erneut eine Freigabe verlangt, vor weiteren Änderungen den ursprünglichen Speicherpfad prüfen.
 

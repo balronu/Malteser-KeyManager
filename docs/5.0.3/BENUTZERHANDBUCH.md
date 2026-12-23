@@ -4,7 +4,7 @@
 
 Schließmedien sicher verwalten. Übergaben einfach dokumentieren.
 
-Dieses Handbuch baut auf dem Handbuch 5.0.2 und den dokumentierten Änderungen und Praxiserfahrungen zu 5.0.3 auf. Einzelheiten des letzten Paketstands konnten bei der Redaktion nicht erneut am Quellcode kontrolliert werden. Nicht jede Funktion wurde auf dem realen Zielsystem erneut ausgeführt.
+Dieses Handbuch baut auf dem Handbuch 5.0.2 und den dokumentierten Änderungen und Praxiserfahrungen zu 5.0.3 auf. Die mitgelieferten Installations- und Serveradministrationshinweise des freigegebenen 5.0.3-Pakets wurden abgeglichen. Nicht jede Funktion wurde auf dem realen Zielsystem erneut ausgeführt.
 
 ## 1. Schnellstart
 

@@ -2,7 +2,7 @@
 
 **Stable – Freigabe durch den Projektverantwortlichen · 23.12.2026**
 
-Die Dokumentation stützt sich auf die gemeldete 5.0.3-Implementierung, die Vorversion und die beobachtete KeyHelp-Ersteinrichtung. Der letzte Quellcode konnte in dieser Redaktion aufgrund einer ausgefallenen Arbeitsumgebung nicht unabhängig verifiziert werden.
+Die Dokumentation stützt sich auf die gemeldete 5.0.3-Implementierung, die Vorversion und die beobachtete KeyHelp-Ersteinrichtung. Die mitgelieferten Installations- und Serveradministrationshinweise des freigegebenen 5.0.3-Pakets wurden abgeglichen; es wurde keine zusätzliche vollständige technische Abnahme durchgeführt.
 
 ## 1. Betriebsmodell
 
@@ -31,13 +31,13 @@ Konten pro Person, nicht als gemeinsames Dienstpasswort anlegen. Berechtigungen 
 
 Die [Installationsanleitung](INSTALLATION.md) beschreibt den automatischen und manuellen KeyHelp-Weg. Das erste Administratorkonto benötigt die einmalige Freigabedatei, die über Hosting-Zugriff hochgeladen wird. Der private Speicher muss dauerhaft, nicht öffentlich erreichbar und unter der PHP-Betriebsidentität beschreibbar sein. Bei einem vorhandenen Datenordner nie ungeprüft eine neue Instanz initialisieren.
 
-HTTPS verwenden. PHP-Endpunkte müssen tatsächlich ausgeführt und dürfen nicht als Quelltext ausgeliefert werden. Anwendungs- und private Datenverzeichnisse getrennt sichern. Zugangsdaten, echte Daten und Freigabedateien gehören niemals in ein öffentliches Repository.
+HTTPS und PHP ab 8.1 mit Sitzungsunterstützung und OpenSSL verwenden; PHP-cURL für KleverKey. Private Ordner müssen der PHP-Betriebsidentität gehören (0700), private Dateien 0600. PHP-Endpunkte müssen tatsächlich ausgeführt und dürfen nicht als Quelltext ausgeliefert werden. Anwendungs- und private Datenverzeichnisse getrennt sichern. Zugangsdaten, echte Daten und Freigabedateien gehören niemals in ein öffentliches Repository.
 
 ## 4. Zentrale Konfiguration und KleverKey
 
 Admin importiert bisherige Einstellungen und verschlüsselte API-Dateien einmalig. Zugangsdaten sollen ausschließlich serverseitig für berechtigte Nutzer verwendet werden. Clientseitige Exporte der allgemeinen Einstellungen dürfen nicht als Transport für ungeschützte API-Schlüssel dienen.
 
-Richtigen Organisationsbezug, Konto und Modus prüfen. Persönliche Buchungsfreigabe muss an konkrete Schritte und Ziel-IDs gebunden sein. Erst nach fachlicher Überprüfung der Angaben freigeben. Bei Kompromittierungsverdacht Zugang sperren und den betroffenen API-Schlüssel im Herstellerportal widerrufen/ersetzen. Keine Passwörter oder API-Schlüssel in Support-Screenshots oder Logs teilen.
+Richtigen Organisationsbezug, Konto und Modus prüfen. Persönliche Buchungsfreigabe muss an konkrete Schritte und Ziel-IDs gebunden sein. Erst nach fachlicher Überprüfung der Angaben freigeben. Die Einmalfreigabe gilt drei Minuten. Bei offener Buchung ohne bestätigten Nachweis nach Browserwechsel das ursprüngliche unterschriebene PDF erneut auswählen; fehlt es, Anbieterzustand administrativ prüfen. Bei Kompromittierungsverdacht Zugang sperren und den betroffenen API-Schlüssel im Herstellerportal widerrufen/ersetzen. Keine Passwörter oder API-Schlüssel in Support-Screenshots oder Logs teilen.
 
 ## 5. Journal, Wiederaufnahme und Signaturnachweis
 
@@ -54,7 +54,7 @@ Der technische Nachweis bindet Prüfsumme, Vorgang, Unterschriftsrollen und pers
 | Verschlüsselte Projekte und ggf. ältere API-Dateien | Geschützter Dateispeicher |
 | PDFs und Auswertungen | Gesondertes geschütztes Dokumentenarchiv |
 
-Sicherungsschlüssel und Kennwörter separat geschützt verwahren. Vor Update laufende Vorgänge abschließen oder dokumentieren. Rücksicherung auf isoliertem Pfad mit Testprojekt durchführen; ursprünglichen Speicherpfad bzw. gesicherte Schlüssel erhalten. Keine ungeprüfte Rücksicherung über laufende Buchungen. Nach Restore Kontoanmeldung, zentrale Einstellungen, Journal und bestätigte Buchungsschritte prüfen; API-Verbindung zunächst lesend testen.
+Serververwaltung → Konfiguration sichern erstellt eine verschlüsselte administrative Sicherung. Auf dem Zielsystem zunächst einen temporären Administrator anlegen, dann Sicherung einspielen und mit einem aus der Sicherung übernommenen Administratorkonto neu anmelden. Der Konfigurationsexport enthält weder lokale Projekte noch historische Audit-Daten und Journale. Für vollständige Wiederherstellung ist die separate Hostingsicherung notwendig. Sicherungsschlüssel und Kennwörter separat geschützt verwahren. Vor Update laufende Vorgänge abschließen oder dokumentieren. Rücksicherung auf isoliertem Pfad mit Testprojekt durchführen; ursprünglichen Speicherpfad bzw. gesicherte Schlüssel erhalten. Keine ungeprüfte Rücksicherung über laufende Buchungen. Nach Restore Kontoanmeldung, zentrale Einstellungen, Journal und bestätigte Buchungsschritte prüfen; API-Verbindung zunächst lesend testen.
 
 ## 7. Sicherheitsrelevante Betriebsregeln
 
