@@ -1,0 +1,8 @@
+{
+  "name": "malteser-keymanager-tests",
+  "version": "5.1.1",
+  "private": true,
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}
