@@ -1,7 +1,15 @@
 const enc=new TextEncoder(),dec=new TextDecoder();
 const b64=a=>btoa(Array.from(new Uint8Array(a),v=>String.fromCharCode(v)).join(''));
 const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-async function key(password,salt){return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+export async function importProjectKey(password){
+  const bytes=enc.encode(password);
+  try{return await crypto.subtle.importKey('raw',bytes,'PBKDF2',false,['deriveKey']);}
+  finally{bytes.fill(0);}
+}
+async function key(password,salt){
+  const material=typeof password==='string'?await importProjectKey(password):password;
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
 export async function encryptProject(project,password){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));return {format:'km-encrypted',version:1,salt:b64(salt),iv:b64(iv),data:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(password,salt),enc.encode(JSON.stringify(project))))};}
 export async function decryptProject(p,password){
   if(p?.version!==1||typeof p.salt!=='string'||p.salt.length!==24||typeof p.iv!=='string'||p.iv.length!==16||

@@ -156,7 +156,7 @@ async function app(context,path='/'){
   return page;
 }
 const click=(page,name)=>page.getByRole('button',{name,exact:true}).click();
-async function openProject(page,seed=false){
+async function openProject(page,seed=false,projectPassword=password){
   if(seed)await page.evaluate(async data=>{
     const dir=await navigator.storage.getDirectory();
     const handle=await dir.getFileHandle('projekt.json',{create:true});
@@ -171,7 +171,7 @@ async function openProject(page,seed=false){
   await click(page,'Arbeitsbereich öffnen und synchronisieren');
   await page.waitForFunction(()=>!document.querySelector('#workDialog').open||[...document.querySelectorAll('#workDialog input[type=password]')].some(n=>n.getClientRects().length));
   if(await page.getByLabel('Projektpasswort',{exact:true}).isVisible()){
-    await page.getByLabel('Projektpasswort',{exact:true}).fill(password);
+    await page.getByLabel('Projektpasswort',{exact:true}).fill(projectPassword);
     await click(page,'Arbeitsbereich öffnen und synchronisieren');
   }
   await page.locator('#workDialog').waitFor({state:'hidden'});
@@ -443,7 +443,7 @@ test('PWA-Update ersetzt alte Caches und behält die Einstellungen',{timeout:300
         previous:[...await caches.keys()].filter(name=>
           name==='malteser-keymanager:'+main+':'+priorVersion||
           name==='malteser-mobil-terminal:'+terminal+':'+priorVersion),
-        current:['malteser-keymanager:'+main+':5.0.4','malteser-mobil-terminal:'+terminal+':5.0.4'],
+        current:['malteser-keymanager:'+main+':5.0.4-arbeitsbereich','malteser-mobil-terminal:'+terminal+':5.0.4-arbeitsbereich'],
         unrelated
       };
     },process.env.KM_PRIOR_CACHE??'5.0.3-r5');
@@ -1383,7 +1383,7 @@ test('PWA aktiviert keinen Cache mit abweichender Ressource',async()=>{
       });
     });
     assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller),null);
-    assert.ok(!(await page.evaluate(()=>caches.keys())).some(name=>name.endsWith(':5.0.4')));
+    assert.ok(!(await page.evaluate(()=>caches.keys())).some(name=>name.endsWith(':5.0.4-arbeitsbereich')));
   }finally{await context.close();await rm(marker,{force:true});}
 });
 
@@ -1576,4 +1576,57 @@ test('PHP-Produktivfreigabe verfällt bei Moduswechsel und gilt nur für die akt
   assert.equal((await endpoint(url,{action:'activity',idleMinutes:15,token},original)).status,200);
   assert.equal((await endpoint(url,{action:'lock',token},original)).status,200);
   assert.equal((await endpoint(url,{action:'activity',idleMinutes:15,token},original)).status,403);
+});
+
+test('Anmeldepasswort öffnet verschlüsselten Bestand einmalig oder fragt das separate Projektpasswort ab',{timeout:45000,skip:loopbackFixture},async()=>{
+  const header={Cookie:operatorCookie};
+  const get=async()=>await (await endpoint('server-settings.php',{action:'settings'},header)).json();
+  const original=await get();
+  const save=async personal=>{
+    const current=await get();
+    const response=await endpoint('server-settings.php',{action:'save',personalRevision:current.personalRevision,personal},header);
+    assert.equal(response.status,200,await response.text());
+  };
+  try{
+    for(const [projectPassword,enabled] of [[operatorPassword,true],[password,true],[operatorPassword,false]]){
+      await save({...original.personal,reuseLoginPassword:enabled});
+      const context=await browser.newContext({serviceWorkers:'block'});
+      try {
+        await context.route('**/kleverkey.php',async route=>{
+          const input=route.request().postDataJSON();
+          assert.ok(!JSON.stringify(input).includes(operatorPassword));
+          assert.ok(!JSON.stringify(input).includes(password));
+          await route.fulfill({json:{data:input.action==='connection'?{organization:'101',role:'admin'}:
+            input.resource==='organization'?{id:101}:{items:[],totalItems:0}}});
+        });
+        const page=await app(context);
+        const account=await get();
+        const fixtureProject={...project,organization:account.shared?.profiles[0].name??project.organization};
+        await page.getByText(fixtureProject.organization,{exact:true}).first().waitFor();
+        await openProject(page,await encryptProject(fixtureProject,projectPassword),projectPassword);
+        await context.clearCookies();
+        await page.reload();
+        const requests=[];
+        page.on('request',req=>{
+          if(req.method()==='POST'&&req.url().endsWith('.php'))requests.push(req.postData()??'');
+        });
+        await click(page,'Anmelden');
+        const login=page.getByRole('dialog',{name:'Betreiberanmeldung'});
+        await login.getByLabel('Benutzername',{exact:true}).fill('synthetic');
+        await login.getByLabel('Passwort',{exact:true}).fill(operatorPassword);
+        await click(login,'Anmelden');
+        const prompt=page.getByRole('heading',{name:'Verschlüsselte Bestandsdatei'});
+        if(!enabled||projectPassword!==operatorPassword){
+          await prompt.waitFor();
+          await page.getByLabel('Projektpasswort',{exact:true}).fill(projectPassword);
+          await click(page,'Bestandsdatei öffnen');
+        }
+        await page.locator('.km-workspace-status').filter({hasText:/Bestand: Testbestand.*Entsperrt.*Testmodus/}).waitFor();
+        assert.equal(await prompt.isVisible(),false);
+        assert.equal(requests.filter(body=>body.includes(operatorPassword)).length,1);
+        assert.ok(!requests.some(body=>body.includes(password)));
+        assert.equal(await page.evaluate(()=>[...document.querySelectorAll('input[type=password]')].every(input=>input.value==='')),true);
+      }finally{await context.close();}
+    }
+  }finally{await save(original.personal);}
 });

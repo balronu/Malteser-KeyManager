@@ -218,7 +218,7 @@ function splitSettings(value) {
 function applyCentral(value) {
   if(!value||dirty||stockProject.dirty()||completion||kkRunning||terminal.busy())return false;
   if(!value.shared){if(value.personal.idleMinutes)setLockMinutes(value.personal.idleMinutes);return true;}
-  const {idleMinutes:idle,terminalMinutes:terminalIdle,linkHours:fileLinkHours,fileName,autoWorkspace,autoKleverKey,activeProfile,...personal}=value.personal;
+  const {idleMinutes:idle,terminalMinutes:terminalIdle,linkHours:fileLinkHours,fileName,autoWorkspace,autoKleverKey,reuseLoginPassword,activeProfile,...personal}=value.personal;
   const profiles=value.shared?.profiles??config.profiles;
   const active=profiles.some(p=>p.id===activeProfile)?activeProfile:value.shared?.active??config.active;
   if(profile?.id!==active&&profile&&kkStatus(profile)!=='Gesperrt')lockKleverKey();
@@ -249,15 +249,17 @@ async function accountMenu(known) {
         let fileName=value.personal.fileName??'',idle=value.personal.idleMinutes??15;
         let terminalMinutes=value.personal.terminalMinutes??5,linkHours=value.personal.linkHours??24;
         let autoWorkspace=value.personal.autoWorkspace!==false,autoKleverKey=value.personal.autoKleverKey!==false;
+        let reuseLoginPassword=value.personal.reuseLoginPassword!==false;
         modal('Persönliche Servereinstellungen',
           checkbox('Arbeitsbereich bei Anmeldung automatisch öffnen',autoWorkspace,v=>autoWorkspace=v),
+          checkbox('Anmeldepasswort zum Öffnen der Bestandsdatei versuchen',reuseLoginPassword,v=>reuseLoginPassword=v),
           checkbox('KleverKey bei Anmeldung automatisch verbinden',autoKleverKey,v=>autoKleverKey=v),
           field('PDF-Dateinamensvorlage',fileName,next=>fileName=next,{max:220}),
           select('Inaktivitätsdauer der Verbindung',idleOptions().map(([n,title])=>[String(n),title]),String(idle),next=>idle=Number(next)),
           select('Inaktivitätsdauer des Mobil-Terminals',idleOptions(true).map(([n,title])=>[String(n),title]),String(terminalMinutes),next=>terminalMinutes=Number(next)),
           select('Standardgültigkeit für Unterschriftslinks',[24,48,72].map(n=>[String(n),n+' Stunden']),String(linkHours),next=>linkHours=Number(next)),
           button('Speichern',task(async()=>{
-            remember(await serverAccount('save',{personalRevision:value.personalRevision,personal:{...value.personal,fileName,idleMinutes:idle,terminalMinutes,linkHours,autoWorkspace,autoKleverKey}}));
+            remember(await serverAccount('save',{personalRevision:value.personalRevision,personal:{...value.personal,fileName,idleMinutes:idle,terminalMinutes,linkHours,autoWorkspace,autoKleverKey,reuseLoginPassword}}));
             setLockMinutes(idle);dialog.close();show('Persönliche Servereinstellungen gespeichert.');
           })));
       }),
@@ -294,11 +296,16 @@ async function accountMenu(known) {
   if(!known.configured&&localStorage.getItem(storageKey)!==null&&!localStorage.getItem(storageKey+':before-server')) {
     localStorage.setItem(storageKey+':before-server',localStorage.getItem(storageKey));
   }
-  const next=await operatorCredential({status:known,initial:{...initial,
-    summary:setup?'Ohne Import wird ein Standardprofil eingerichtet.':initial.shared.profiles.length+' vorhandene Gliederungsprofile werden übernommen.',
-    importLocal:value=>splitSettings(importConfig(value))}});
-  if(applyCentral(next))await openAfterLogin(next);
-  else show('Angemeldet. Servereinstellungen nach Abschluss des offenen Vorgangs laden.');
+  let loginPassword;
+  try {
+    const next=await operatorCredential({status:known,onLoginPassword:value=>loginPassword=value,initial:{...initial,
+      summary:setup?'Ohne Import wird ein Standardprofil eingerichtet.':initial.shared.profiles.length+' vorhandene Gliederungsprofile werden übernommen.',
+      importLocal:value=>splitSettings(importConfig(value))}});
+    if(applyCentral(next)){
+      const opening=openAfterLogin(next,()=>{const value=loginPassword;loginPassword=undefined;return value;});
+      await opening;
+    }else show('Angemeldet. Servereinstellungen nach Abschluss des offenen Vorgangs laden.');
+  }finally{loginPassword=undefined;}
 }
 async function saveConfig(next) {
   if(!abandon('Einstellungen speichern und offenen Vorgang verwerfen?')) return false;
@@ -353,24 +360,37 @@ function pdfFolderSettings(){
 }
 async function openProjectFile(file,handle,password) {
  const selected=profile;
+ let attempted=password!==undefined;
  for(;;){
    if(selected!==profile||kkRunning||generating)throw Error('Der Arbeitsbereich wurde gewechselt oder ist gerade belegt.');
    try {
-     const recovered=await stockProject.loadWorkspace(file,password,handle);
+     const opening=stockProject.loadWorkspace(file,password,handle);
+     password=undefined;
+     const recovered=await opening;
      if(handle&&localStorage.getItem('km-remember-files')!=='0')
        await remembered(selected.id+':project',handle).catch(()=>show('Dateiverknüpfung konnte nicht gespeichert werden.'));
      if(recovered)show('Lokal gesicherte Unterschriftsaufträge wiederhergestellt.');
      return true;
    }catch(error){
-     if(!error.projectPasswordRequired||password!==undefined)throw error;
-     let input='';
-     const answer=await pdfChoice('Verschlüsselte Bestandsdatei',[
-       el('p',file.name),field('Projektpasswort','',v=>input=v,{type:'password'})
-     ],'Bestandsdatei öffnen');
+     if(!error.projectPasswordRequired||attempted)throw error;
+     const fieldNode=field('Projektpasswort','',()=>{}, {type:'password'});
+     const input=fieldNode.querySelector('input');
+     const answer=await pdfChoice('Verschlüsselte Bestandsdatei',[el('p',file.name),fieldNode],'Bestandsdatei öffnen');
+     if(answer==='continue'){password=input.value;attempted=true;}
+     input.value='';
      if(answer!=='continue')return false;
-     password=input;input='';
    }
  }
+}
+async function openProjectFileAfterLogin(file,handle,loginPassword) {
+ if(loginPassword!==undefined){
+   try {
+     const opening=openProjectFile(file,handle,loginPassword);
+     loginPassword=undefined;
+     return await opening;
+   }catch(error){if(!error.projectPasswordMismatch)throw error;}
+ }
+ return openProjectFile(file,handle);
 }
 async function connectKleverKey() {
  const selected=profile;
@@ -378,25 +398,23 @@ async function connectKleverKey() {
  if(selected!==profile)throw Error('Die Gliederung hat gewechselt.');
  render();
 }
-async function openAfterLogin(account) {
+async function openAfterLogin(account,takeLoginPassword) {
  const selected=profile, messages=[];
- if(account.personal.autoKleverKey!==false&&account.organization&&!blockedKleverKey&&kkStatus(selected)==='Gesperrt') {
-   try{await connectKleverKey();}catch(error){messages.push(error.message);}
- }
- if(operatorState()?.user!==account.user||selected!==profile||dirty||stockProject.workspace())return;
- if(account.personal.autoWorkspace!==false&&!blockedProject){
-   let handle;
-   try{
-     if(localStorage.getItem('km-remember-files')!=='0')handle=await remembered(selected.id+':project');
+ const current=()=>operatorState()?.user===account.user&&selected===profile;
+ try {
+   if(current()&&!dirty&&!stockProject.workspace()&&account.personal.autoWorkspace!==false&&!blockedProject){
+     const handle=localStorage.getItem('km-remember-files')!=='0'?await remembered(selected.id+':project'):null;
      if(handle&&await handle.queryPermission({mode:'read'})==='granted'){
        const file=await handle.getFile();
-       if(selected===profile&&!dirty&&!stockProject.workspace()&&!blockedProject&&operatorState()?.user===account.user)
-         await openProjectFile(file,handle);
-     }else{
-       show([...messages,'Bestandsdatei über „Arbeitsbereich öffnen“ auswählen oder freigeben.'].join(' '));
-       return;
-     }
-   }catch(error){messages.push('Bestandsdatei: '+error.message+' Bitte „Arbeitsbereich öffnen“ wählen.');}
+       if(current()&&!dirty&&!stockProject.workspace()&&!blockedProject)
+         await openProjectFileAfterLogin(file,handle,takeLoginPassword());
+     }else messages.push('Bestandsdatei über „Arbeitsbereich öffnen“ auswählen oder freigeben.');
+   }
+ }catch(error){messages.push('Bestandsdatei: '+error.message+' Bitte „Arbeitsbereich öffnen“ wählen.');}
+ finally{takeLoginPassword();}
+ if(!current())return;
+ if(account.personal.autoKleverKey!==false&&account.organization&&!blockedKleverKey&&kkStatus(selected)==='Gesperrt'){
+   try{await connectKleverKey();}catch(error){messages.push(error.message);}
  }
  show(messages.join(' ')||'Servereinstellungen geladen.');
 }

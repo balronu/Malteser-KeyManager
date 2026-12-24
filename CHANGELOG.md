@@ -1,5 +1,10 @@
 # Änderungsübersicht
 
+## 5.0.4 Stable – Arbeitsbereich-Update
+
+- Beim automatischen Öffnen einer gemerkten verschlüsselten Bestandsdatei wird das Anmeldepasswort standardmäßig einmal lokal versucht. Bei Bedarf folgt die separate Projektpasswortabfrage.
+- Die Option lässt sich in den persönlichen Servereinstellungen abschalten. Dateiformat und Verschlüsselungsparameter bleiben gleich.
+
 ## 5.0.4 Stable
 
 - Die persönliche Anmeldung lädt zentrale Einstellungen und öffnet den gemerkten Bestand sowie die lesende KleverKey-Verbindung. Beide Automatiken sind persönlich konfigurierbar.

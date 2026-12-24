@@ -80,7 +80,7 @@ function serverShared(mixed $value): array {
 
 function serverPersonal(mixed $value): array {
     if (!is_array($value)||!serverJsonTree($value)||
-        array_diff(array_keys($value),['name','dept','mail','keep','carry','series','idleMinutes','terminalMinutes','linkHours','fileName','autoWorkspace','autoKleverKey','activeProfile'])||
+        array_diff(array_keys($value),['name','dept','mail','keep','carry','series','idleMinutes','terminalMinutes','linkHours','fileName','autoWorkspace','autoKleverKey','reuseLoginPassword','activeProfile'])||
         strlen(json_encode($value,JSON_THROW_ON_ERROR))>8192) serverError(400,'Ungültige persönliche Einstellungen.');
     foreach (['name','dept','mail','fileName','activeProfile'] as $name) {
         if (isset($value[$name]) && (!is_string($value[$name])||strlen($value[$name])>1200)) serverError(400,'Ungültige persönliche Angabe.');
@@ -88,7 +88,7 @@ function serverPersonal(mixed $value): array {
     if (isset($value['idleMinutes'])&&!in_array($value['idleMinutes'],[5,15,30,60,120],true)) serverError(400,'Ungültige Inaktivitätsdauer.');
     if (isset($value['terminalMinutes'])&&!in_array($value['terminalMinutes'],[0,5,15,30,60,120],true)) serverError(400,'Ungültige Terminaldauer.');
     if (isset($value['linkHours'])&&!in_array($value['linkHours'],[24,48,72],true)) serverError(400,'Ungültige Linkdauer.');
-    foreach (['keep','carry','autoWorkspace','autoKleverKey'] as $flag) if (isset($value[$flag])&&!is_bool($value[$flag])) serverError(400,'Ungültige persönliche Angabe.');
+    foreach (['keep','carry','autoWorkspace','autoKleverKey','reuseLoginPassword'] as $flag) if (isset($value[$flag])&&!is_bool($value[$flag])) serverError(400,'Ungültige persönliche Angabe.');
     if (isset($value['series'])) {
         if(!is_array($value['series'])) serverError(400,'Ungültige Serienausgabe.');
         foreach($value['series'] as $flag) if(!is_bool($flag)) serverError(400,'Ungültige Serienausgabe.');

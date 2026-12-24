@@ -144,19 +144,22 @@ export async function operatorCredential(options={}) {
         if(submit.disabled)return;
         if(setup&&!code){message.textContent='Bitte zuerst die Freigabedatei herunterladen und hochladen.';return;}
         submit.disabled=true;
+        let submittedPassword=password.value;
         try {
           const value=await serverAccount(setup?'setup':'login',{
-            user:user.value,password:password.value,
+            user:user.value,password:submittedPassword,
             ...(setup?{code,shared:migration.shared,personal:migration.personal}:{})
           });
+          if(!dialog.open)return;
           completed=true;
+          if(!setup&&value.personal?.reuseLoginPassword!==false)options.onLoginPassword?.(submittedPassword);
           resolve(remember(value));
           dialog.close();
         } catch(error) {
           message.textContent=error.message;
           password.value='';
           password.focus();
-        } finally {submit.disabled=false;}
+        } finally {submittedPassword=password.value='';submit.disabled=false;}
       };
       dialog.showModal();
     });

@@ -2,7 +2,7 @@ import {recoveryKey,readRecovery,writeRecovery,validRecoveryId,validRecoveryVers
 import {validHistoricalDraft} from './historical-document.mjs';
 import {validSignatureJob} from './external-signatures.mjs';
 import {bookingClosed,statuses,serial as kkSerial} from './kk-plan.mjs';
-import {encryptProject,decryptProject,xlsx} from './project-files.mjs';
+import {encryptProject,decryptProject,importProjectKey,xlsx} from './project-files.mjs';
 import {el,button,field,select,checkbox,group,section,download,fileField,multi,updateList,details,printDate,printDateTime,notice} from './ui.mjs';
 import {readKeyManagerPDF,csvCell} from './formats.mjs';
 import {checkRecord,systemsFor,matchingSystem,permitted,kleverKey,serialError,makeItem,ITEM_FIELDS,MODES} from './model-core.mjs';
@@ -162,10 +162,14 @@ function validateSignatureData(data) {
 async function load(raw,supplied,quiet=false){
  let p=JSON.parse(raw),pw=null;
  if(p.format==='km-encrypted'){
-   pw=supplied;
-   if(!pw)throw Object.assign(Error('Projektpasswort erforderlich.'),{projectPasswordRequired:true});
+   if(!supplied)throw Object.assign(Error('Projektpasswort erforderlich.'),{projectPasswordRequired:true});
+   const importing=importProjectKey(supplied);
+   supplied=undefined;
+   pw=await importing;
    try {p=await decryptProject(p,pw);}
-   catch {throw Error('Passwort falsch oder Datei beschädigt.');}
+   catch(error) {
+     throw Object.assign(Error('Passwort falsch oder Datei beschädigt.'),{projectPasswordMismatch:error.name==='OperationError'});
+   }
  }
  if(p.format!=='km-inventory'||p.version!==1||p.organization!==profile().name||typeof p.name!=='string'||
    !Array.isArray(p.people)||!Array.isArray(p.records)||p.people.some(q=>typeof q.name!=='string'||!Array.isArray(q.items)||!Array.isArray(q.departments)))
@@ -327,7 +331,7 @@ async function checkBooking(record,id,giverId,reuseSerial){
 }
 return {open:draw, saveDirect:after=>save({direct:true,after}), ensureWrite,persist,requireSignatureProject,signatureCheckpoint,signatureDownload,mark,hasHandle:()=>!!handle,encrypted:()=>!!password, workspace,isLost,booking,isSaved:id=>!dirty&&savedIds.has(id),
  updateBooking(owner,id,value){if(workspace()!==owner)return;const row=owner.records.find(r=>r.id===id);if(row){row.kleverkey=copy(value);mark();}},
- status:()=>project?.organization===profile().name?project.name:'Nicht geöffnet', loadWorkspace:async(f,pw,h)=>{if(!guard())throw Error('Projektwechsel abgebrochen.');if(f.size>64*1024*1024)throw Error('Die Bestandsdatei ist zu groß.');const recovered=await load(await f.text(),pw,true);handle=h||null;onChange();return recovered;}, closeWorkspace:()=>{if(dirty)throw Error('Bitte Projekt zuerst speichern.');project=null;password=null;handle=null;fileDigest=null;recoverySeen=null;},dirty:()=>dirty,people:()=>project?.organization===profile().name?project.people:[],checkBooking,async complete(record,id,giverId,kleverkey,quiet=false,documentOptions){if(!project)return true;const reuseSerial=kleverkey?.intent?.next?.assigned?kleverkey.intent.next.serial:undefined;if(!await checkBooking(record,id,giverId,reuseSerial))return false;try{let index=0;const draft=copy(project);draft.people.push(...copy(plan.additions));if(applyRecord(draft,record,plan.ids.person,()=>plan.decisions[index++],plan.ids.giver,reuseSerial)){Object.assign(project,draft);project.records.at(-1).kleverkey=copy(kleverkey||{status:'none'});if(documentOptions)project.records.at(-1).documentOptions=copy(documentOptions);plan=null;mark();if(!quiet)saveNotice("Bestand aktualisiert","✓ Bestand erfolgreich aktualisiert. Möchtest du die Projektdatei jetzt speichern?",button("Jetzt speichern",save,false),button("Später speichern",closeSave));}else {
+ status:()=>project?.organization===profile().name?project.name:'Nicht geöffnet', loadWorkspace:async(f,pw,h)=>{if(!guard())throw Error('Projektwechsel abgebrochen.');if(f.size>64*1024*1024)throw Error('Die Bestandsdatei ist zu groß.');const loading=load(await f.text(),pw,true);pw=undefined;const recovered=await loading;handle=h||null;onChange();return recovered;}, closeWorkspace:()=>{if(dirty)throw Error('Bitte Projekt zuerst speichern.');project=null;password=null;handle=null;fileDigest=null;recoverySeen=null;},dirty:()=>dirty,people:()=>project?.organization===profile().name?project.people:[],checkBooking,async complete(record,id,giverId,kleverkey,quiet=false,documentOptions){if(!project)return true;const reuseSerial=kleverkey?.intent?.next?.assigned?kleverkey.intent.next.serial:undefined;if(!await checkBooking(record,id,giverId,reuseSerial))return false;try{let index=0;const draft=copy(project);draft.people.push(...copy(plan.additions));if(applyRecord(draft,record,plan.ids.person,()=>plan.decisions[index++],plan.ids.giver,reuseSerial)){Object.assign(project,draft);project.records.at(-1).kleverkey=copy(kleverkey||{status:'none'});if(documentOptions)project.records.at(-1).documentOptions=copy(documentOptions);plan=null;mark();if(!quiet)saveNotice("Bestand aktualisiert","✓ Bestand erfolgreich aktualisiert. Möchtest du die Projektdatei jetzt speichern?",button("Jetzt speichern",save,false),button("Später speichern",closeSave));}else {
  const existing=project.records.find(r=>r.id===record.id);
  if(kleverkey?.intent&&JSON.stringify(existing?.kleverkey?.intent)!==JSON.stringify(kleverkey.intent)){
    show('Diese Vorgangsnummer ist bereits mit anderen KleverKey-Daten gebucht.',true);

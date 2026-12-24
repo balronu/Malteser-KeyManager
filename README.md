@@ -10,11 +10,11 @@ Im Rahmen der Schließanlagenumstellung bei den Maltesern in Saarbrücken entsta
 
 | Datei | Download |
 | --- | --- |
-| Vollständiges Installationspaket inklusive Quellcode | [Malteser_KeyManager_5.0.4_Stable.zip](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.4/Malteser_KeyManager_5.0.4_Stable.zip) |
-| Gesamthandbuch – Installation & Migration (inkl. KeyHelp), Bedienung, Administration & Sicherheit | [PDF](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.4/Malteser_KeyManager_5.0.4_Handbuch.pdf) · [Text](docs/5.0.4/HANDBUCH.md) |
-| SHA-256-Prüfsummen | [SHA256SUMS.txt](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.4/SHA256SUMS.txt) |
+| Vollständiges Installationspaket inklusive Quellcode | [Malteser_KeyManager_5.0.4_Stable_Arbeitsbereich.zip](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.4/Malteser_KeyManager_5.0.4_Stable_Arbeitsbereich.zip) |
+| Gesamthandbuch – Installation & Migration (inkl. KeyHelp), Bedienung, Administration & Sicherheit | [PDF](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.4/Malteser_KeyManager_5.0.4_Handbuch_Arbeitsbereich.pdf) · [Text](docs/5.0.4/HANDBUCH.md) |
+| SHA-256-Prüfsummen | [SHA256SUMS_Arbeitsbereich.txt](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.4/SHA256SUMS_Arbeitsbereich.txt) |
 
-[Prüfbericht](PRUEFBERICHT_5.0.4.md) · [Aktuelles Release](https://github.com/balronu/Malteser-KeyManager/releases/latest)
+[Prüfbericht zum Arbeitsbereich-Update](PRUEFBERICHT_5.0.4_Arbeitsbereich.md) · [Aktuelles Release](https://github.com/balronu/Malteser-KeyManager/releases/latest)
 
 ## Installation
 

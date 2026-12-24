@@ -1,7 +1,7 @@
 const SCOPE=self.registration.scope;
 const CACHE_PREFIX='malteser-keymanager:'+SCOPE+':';
 const LEGACY_PREFIX='malteser-keymanager-beta5:'+SCOPE+':';
-const CACHE=CACHE_PREFIX+'5.0.4';
+const CACHE=CACHE_PREFIX+'5.0.4-arbeitsbereich';
 const ASSETS=[
   './index.html','./style.css','./manifest.webmanifest','./malteser-logo.jpg',
   './icon-192.png','./icon-512.png','./schluessel-icon.png',
@@ -21,7 +21,7 @@ const INTEGRITY={
   "./vendor/qrcode.js": "sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=",
   "./vendor/qrcode_UTF8.js": "sha256-5SLWQAOzMuKScf3OSZPtOuKTTIlH9BZUvTJN3Pot4wE=",
   "./vendor/jsQR.js": "sha256-H5zg+DhuIFH1J4Pu/YP7ebne1Tc5msKmnAp8Z4MMJSg=",
-  "./js/server-account.mjs": "sha256-qhePid68YZh3a4knMVurKTj2mNEpnMRim50Wg89JkdU=",
+  "./js/server-account.mjs": "sha256-BjZHODzynP7RiuEP5vlPrUy4D1utqXPOTt5/Nyt+ExE=",
   "./js/kleverkey-core.mjs": "sha256-WDCRSr6Ho3cQ3qShCoZOfIgzvk8zk9vV9sQ8kHUu7Gw=",
   "./js/kk-plan.mjs": "sha256-PgU4x4YFs+7TXTB3Yk2OJ/AbleYsfJyyRYoq3611AhE=",
   "./js/model-core.mjs": "sha256-E8Cus1kVuMWokt5vjcysqgNTyUK+oR/oIHvuE4Qplcw=",
@@ -38,9 +38,9 @@ const INTEGRITY={
   "./js/capture.mjs": "sha256-rY6lYacdTLrRNGXTFpx9fhQuXon4NRX80QdsUsHvcCs=",
   "./js/relay.mjs": "sha256-OW6AIxXaO3p85W5eD1oJ/21G1EZqTFA7dg1c7y8MvWw=",
   "./js/terminal.mjs": "sha256-ilNHAeQuqqvtTTHWbxRCmGyVok3V7Rs9ZNcRUlZSyCY=",
-  "./js/app-core.mjs": "sha256-ezXOjOg2zZFJipbLL5jS6O6X8k58wQYb4/RjdOsGeKE=",
-  "./js/inventory.mjs": "sha256-mTJz40/OhIh967Rgvm32+g8zGQ6OEBm8lpejg5uDskQ=",
-  "./js/project-files.mjs": "sha256-qzLkdWc4xHKeKhDAhI6E32rM6b1MkL3+2zMCcS6bKYc=",
+  "./js/app-core.mjs": "sha256-Cx5YlD7N9Vvdy9JjGBB9XqnRXHZKQRolwFHOYVhac88=",
+  "./js/inventory.mjs": "sha256-C6MQcRFGIegMPi0aI+NHgS0YtVsXCBb+2o26ekP85CM=",
+  "./js/project-files.mjs": "sha256-faIqI8xyQkjr9iKHZocvfi8aBLah7XMpz2YyqpSummQ=",
   "./js/pdf-storage.mjs": "sha256-TxbPAmFEO2CM3V0QrpA770P1D/jXzlFkQNxo5uyMQ+c=",
   "./js/external-signatures.mjs": "sha256-FuF4fC+8Le2GOvePaX/8usfCE+vA31lXrNM4YNWenvY=",
   "./js/signature-recovery.mjs": "sha256-QwVbG/jOtXXMU5KLRLjMLY7S8S3W8wBiAtbSgYxun4U=",

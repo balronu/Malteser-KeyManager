@@ -10,7 +10,7 @@
       "properties": [
         {
           "name": "keymanager:buildRevision",
-          "value": "5.0.4"
+          "value": "5.0.4-arbeitsbereich"
         },
         {
           "name": "keymanager:phpRuntime",

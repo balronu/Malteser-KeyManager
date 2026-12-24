@@ -1,7 +1,7 @@
 const SCOPE=self.registration.scope;
 const CACHE_PREFIX='malteser-mobil-terminal:'+SCOPE+':';
 const LEGACY_PREFIX='malteser-mobil-terminal-beta5:'+SCOPE+':';
-const CACHE=CACHE_PREFIX+'5.0.4';
+const CACHE=CACHE_PREFIX+'5.0.4-arbeitsbereich';
 const ASSETS=[
   './index.html','./manifest.webmanifest','./main.mjs',
   '../style.css','../malteser-logo.jpg','../icon-192.png','../icon-512.png','../schluessel-icon.png',
@@ -21,7 +21,7 @@ const INTEGRITY={
   "../vendor/jsQR.js": "sha256-H5zg+DhuIFH1J4Pu/YP7ebne1Tc5msKmnAp8Z4MMJSg=",
   "../js/terminal.mjs": "sha256-ilNHAeQuqqvtTTHWbxRCmGyVok3V7Rs9ZNcRUlZSyCY=",
   "../js/capture.mjs": "sha256-rY6lYacdTLrRNGXTFpx9fhQuXon4NRX80QdsUsHvcCs=",
-  "../js/server-account.mjs": "sha256-qhePid68YZh3a4knMVurKTj2mNEpnMRim50Wg89JkdU=",
+  "../js/server-account.mjs": "sha256-BjZHODzynP7RiuEP5vlPrUy4D1utqXPOTt5/Nyt+ExE=",
   "../js/relay.mjs": "sha256-OW6AIxXaO3p85W5eD1oJ/21G1EZqTFA7dg1c7y8MvWw=",
   "../js/model-core.mjs": "sha256-E8Cus1kVuMWokt5vjcysqgNTyUK+oR/oIHvuE4Qplcw=",
   "../js/idle-policy.mjs": "sha256-7wj4qipqjB4ehJtAui/LBuzUR0X5TBhiuFyR3XHuRHc=",
