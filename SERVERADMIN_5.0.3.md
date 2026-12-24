@@ -1,0 +1,36 @@
+# Serveradministration für Malteser KeyManager 5.0.3
+
+Der geschützte Serverbetrieb benötigt HTTPS und PHP ab 8.1 mit Sitzungsunterstützung und OpenSSL. Für KleverKey ist PHP-cURL erforderlich. Argon2id wird verwendet, sofern verfügbar.
+
+Persönliche Konten und geschützter Dateispeicher sind für den gemeinsamen Zugriff auf Einstellungen und serverseitige KleverKey-Zugangsdaten angemessen. Für eine Gliederung, die Projekte, Übergaben und PDFs nur lokal verwaltet, genügt der lokale Betrieb. Serverrollen gelten für geschützte Serverfunktionen. Der Zugriff auf eine unabhängig vorhandene Projektdatei richtet sich nach ihren Dateirechten und ihrem Projektpasswort.
+
+Bei der Erstfreigabe bleibt das zufällig erzeugte Geheimnis im geöffneten Browserfenster. `KeyManager-Freigabe.txt` enthält den Prüfwert. Dadurch kann der Server einmalig prüfen, ob die anfragende Person in diesem Installationsordner Dateien hochladen darf. Ältere PHP-Stände können übergangsweise noch die früher erzeugte `setup-authorization.php` erwarten. Der Assistent wählt das Format passend zur Antwort des Servers.
+
+## Wenn „Anmelden“ einen privaten Speicher verlangt
+
+1. Im Hosting-Dateimanager einen dauerhaft verfügbaren privaten Ordner neben dem öffentlichen Webordner anlegen lassen, zum Beispiel neben `public_html` oder `httpdocs`. Bei einem Update den bereits bestehenden KeyManager-Datenordner verwenden. Der Hoster muss bestätigen, dass der Ordner außerhalb aller öffentlich ausgelieferten Ordner liegt und keine Webadresse auf ihn verweist.
+2. Den **absoluten Pfad** aus dem Hosting-Dateimanager übernehmen. PHP braucht Zugriff auf genau diesen Ordner, auch wenn `open_basedir` aktiv ist. Eigentümer muss der PHP-Betriebsbenutzer sein. Die Ordnerrechte müssen `0700` sein. Wenn das Hosting diese Einstellungen nicht im Dateimanager anbietet, dem Hoster diese Angaben weitergeben. Bei einem erreichbaren, bereits vorhandenen Datenordner muss PHP dessen Elternordner nicht lesen oder beschreiben dürfen.
+3. Im Dialog **Server einrichten – Privater Speicher** **Erweiterte Einrichtung** öffnen, den Pfad eingeben und **Pfaddatei herunterladen** wählen. Die erzeugte `storage-location.php` in den Anwendungsordner neben `index.html` hochladen. Sie enthält nur den Pfad. Eine beim Hoster bestehende Einstellung `KM_PRIVATE_DIR` hat Vorrang und muss bei einem falschen Pfad dort korrigiert werden.
+4. **Erneut prüfen** auswählen. Nach erfolgreicher Prüfung öffnet sich die normale Ersteinrichtung oder die Anmeldung für bestehende Konten. Bei der Ersteinrichtung anschließend wie in der [Installationsanleitung](INSTALLATION.md) beschrieben die separate Einrichtungsdatei erzeugen.
+5. Die Pfaddatei bei künftigen Updates behalten. Sie wird nicht durch das Installations-ZIP ersetzt. Wenn kein privater Speicher bereitgestellt werden kann, bleibt die lokale Nutzung verfügbar.
+
+## Privater Datenbereich und Hosting
+
+- PHP sucht zuerst am bisherigen Standardort. Bei üblichen Hosting-Verzeichnissen wird auch ein übergeordneter Webordner berücksichtigt, wenn die Domain auf ein Unterverzeichnis zeigt. Bei einem typischen KeyHelp-Konto kann PHP den Datenordner auch unter dem privaten Ordner `files` anlegen. Ein vorhandener eindeutig erkennbarer Datenordner wird weiterverwendet. Bei widersprüchlichen Fundorten oder einem früheren Standardpfad innerhalb des Webordners bleibt die automatische Einrichtung gesperrt. In diesem Fall den tatsächlichen vorhandenen Datenordner mit dem Hoster klären und gegebenenfalls geschützt verlagern. [KeyHelp-Speicherpfade](https://kb.keyhelp.de/article/konfigurationsdateien-speicherpfade-118.html), [KeyHelp-FTP-Ordner](https://kb.keyhelp.de/article/main-ftp-login-76.html), [PHP-Handbuch zu open_basedir](https://www.php.net/manual/en/ini.core.php#ini.open-basedir)
+- Der Datenordner muss dauerhaft beschreibbar sein. PHP braucht dafür keinen Zugriff auf das System-Temp-Verzeichnis. Das Mobil-Terminal und externe Unterschriftslinks benötigen weiterhin einen separaten privaten Temporärbereich. Private Verzeichnisse gehören der PHP-Betriebsidentität und verwenden `0700`. Private Dateien verwenden `0600`. Symbolische Links, temporäre Datenpfade und Speicher unter dem Webordner werden abgelehnt.
+- Falls PHP dort keinen sicheren Ordner anlegen kann, muss der Hoster einen privaten beschreibbaren Pfad bereitstellen. Optional über `KM_PRIVATE_DIR` einen absoluten, kanonischen Pfad vergeben. Das ist eine Hosting-Voraussetzung für die geschützten Funktionen. Einstellungen und Projekte können bei geeigneter Browserumgebung weiterhin lokal verwendet werden.
+- Die Eigentümerprüfung ersetzt keine Mandantentrennung. Hosting-Konten mit derselben PHP-Identität dürfen nicht gegenseitig auf den Datenbereich zugreifen können. HTTP-Aliasse auf den privaten Bereich ausschließen. TLS bis zum vertrauenswürdigen Proxy und den HTTPS-Status für PHP vor Ort prüfen.
+- Beim Überschreiben des Anwendungsordners den privaten Datenordner unverändert lassen. Andere Installationen sollten eigene Datenordner verwenden. Programmdateien enthalten keine Konten, API-Konfiguration oder Protokolle.
+- Für statische HTML-Antworten HSTS sowie CSP mit `frame-ancestors` bei geeigneter Hosting-Konfiguration prüfen. Service Worker speichern PHP-Antworten nicht. Bei PHP-Fehlern prüfen, ob der Webserver `.mjs` als JavaScript ausliefert und PHP-Endpunkte tatsächlich ausführt.
+
+## Sichern und wiederherstellen
+
+Zur Übernahme von Konten, Rollen, Einstellungen und KleverKey-Konfiguration im Serverkonto **Serververwaltung → Konfiguration sichern** verwenden. Ein separates Sicherungspasswort wählen und getrennt aufbewahren. Am Ziel zunächst einen temporären Administrator mit demselben Einrichtungsverfahren anlegen. Über **Sicherung einspielen** das verschlüsselte Paket importieren. Anschließend mit einem Administratorkonto aus der Sicherung neu anmelden.
+
+Für die vollständige Notfallwiederherstellung zusätzlich im Hosting-Backup den gesamten privaten Datenbereich konsistent sichern, einschließlich Serverschlüssel, Audit-Index und Buchungsjournal. Bei der Wiederherstellung Rechte und Eigentümer kontrollieren. Die administrative Konfigurationsdatei enthält weder die Projektdateien noch historische Audit-Daten und Journale. Auf dem Zielsystem keine alte aktive Sitzung oder ausstehende elektronische Buchung ohne Prüfung wiederverwenden. [Details zu Sicherheitsgrenzen und Rückfall](SECURITY.md)
+
+Abgelaufene Berechtigungen sind unmittelbar unwirksam. Die physische Bereinigung läuft bei geeigneten Anwendungszugriffen. Ein Hosting ohne Hintergrundaufgabe kann bei vollständiger Inaktivität keinen festen Löschzeitpunkt garantieren.
+
+## Elektronische Buchung freigeben
+
+**Buchen und speichern** erstellt Projektbuchung und PDF weiterhin auf dem Gerät. Vor dem ersten KleverKey-Schreibzugriff die angezeigten Schritte und das PDF mit seinen Unterschriften prüfen. Anschließend die Freigabe mit dem persönlichen Betreiberpasswort bestätigen. Die Einmalfreigabe gilt drei Minuten. Bei einer offenen Buchung mit bereits bestätigter Serverfreigabe werden die gespeicherten Schritte weiterverwendet. Fehlt diese Bestätigung nach einem Browserwechsel, das ursprüngliche unterschriebene PDF erneut auswählen. Ist das Original nicht verfügbar, den Anbieterzustand administrativ prüfen.

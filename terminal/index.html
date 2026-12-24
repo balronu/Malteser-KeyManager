@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#b51025">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Malteser Mobil-Terminal">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="../schluessel-icon.png">
+  <link rel="apple-touch-icon" href="../icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="../style.css">
+  <title>Malteser KeyManager</title>
+  <script defer src="../vendor/jsQR.js"></script>
+  <script type="module" src="main.mjs"></script>
+</head>
+<body class="terminal-app">
+<noscript>Für das Malteser Mobil-Terminal muss JavaScript aktiviert sein.</noscript>
+<dialog id="sigDialog" aria-labelledby="sigTitle">
+  <div class="dialog-head">
+    <h2 id="sigTitle">Unterschrift</h2>
+    <p id="rotateHint">Für mehr Platz kann das Smartphone quer gehalten werden.</p>
+  </div>
+  <div id="padWrap"><canvas id="pad" width="1200" height="500" aria-label="Handschriftliche Unterschrift"></canvas></div>
+  <div class="dialog-foot">
+    <div class="km-group">
+      <button type="button" class="secondary" id="erasePad">Löschen</button>
+      <button type="button" class="secondary" id="cancelPad">Abbrechen</button>
+      <button type="button" id="savePad">Unterschrift übernehmen</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="qrDialog" aria-labelledby="qrTitle">
+  <div class="dialog-head"><h2 id="qrTitle">QR-Code scannen</h2></div>
+  <div class="dialog-body">
+    <video id="qrVideo" playsinline muted></video>
+    <p id="qrStatus" role="status">Kamera wird gestartet …</p>
+  </div>
+  <div class="dialog-foot"><button type="button" class="secondary" id="cancelQR">Abbrechen</button></div>
+</dialog>
+</body>
+</html>
