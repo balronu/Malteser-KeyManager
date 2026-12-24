@@ -1,6 +1,6 @@
 import {feature,seriesChoices,SERIES_FIELDS,qrPolicy,configDiff,checkConfig,checkProfile,clone,makeProfile,makeType,makeItem,MAX_RECORD,importConfig,uuid,FLAGS,MODES,PERSON_FIELDS,EXTRA_FIELDS,ITEM_FIELDS,ROLE_LABELS,permitted,systemsFor,matchingSystem,prunePermissions} from './model-core.mjs';
 import {jsonBlob,readJSON,QR_MODES,QR_DESCRIPTIONS} from './formats.mjs';
-import {byId,el,button,group,section,grid,field,select,checkbox,multi,updateList,fileField,fileDataURL,details,download,dialogLayout} from './ui.mjs';
+import {byId,el,button,group,section,grid,field,select,checkbox,multi,updateList,fileField,fileDataURL,details,download,dialogLayout,animateTabs,confirmCritical,showWhile} from './ui.mjs';
 
 const visibility=FLAGS.map((value,i)=>[value,['Ausgeblendet','Optional','Pflichtfeld'][i]]);
 const tabs=['Gliederungen','Standorte und Schließsysteme','Schließmedien','Dienstbereiche','Berechtigungen und Vorlagen','Vorgangsarten','PDF und Datenschutz','Übersicht'];
@@ -35,7 +35,7 @@ export function openSettings(current,{setup=false,initialTab=0,save,interfaces,p
   async function saveSettings() {
     const next=clone(config);
     if(setup&&['quick','extended'].includes(wizard)&&!next.personal.name)next.personal.name=active().contact;
-    try {checkConfig(next);if(await save(next)!==false) dialog.close();}
+    try {checkConfig(next);if(await showWhile(dialog.querySelector('.dialog-body'),'Einstellungen werden gespeichert …',()=>save(next))!==false) dialog.close();}
     catch(error) {showMessage(error.message);}
   }
   const rerender=fn=>()=>{fn();draw();};
@@ -445,8 +445,8 @@ export function openSettings(current,{setup=false,initialTab=0,save,interfaces,p
           button('Aktives Profil exportieren',()=>{try{checkConfig(config);download(jsonBlob({format:'keymanager-profile',version:2,profile:p}),'KeyManager-Profil.json');}catch(e){showMessage(e.message);}})),
         fileField('Konfiguration oder Profil importieren','.json,application/json',importSettings),
         button('Einrichtungsassistent öffnen',()=>go('welcome')),
-        button('Standardwerte wiederherstellen',()=>{
-          if(!confirm('Aktuelles Profil auf Standardwerte zurücksetzen?'))return;
+        button('Standardwerte wiederherstellen',async()=>{
+          if(!await confirmCritical('Aktuelles Profil auf Standardwerte zurücksetzen?'))return;
           const replacement=makeProfile(p.name);
           config.profiles=config.profiles.map(v=>v===p?{...replacement,id:p.id}:v);tab=0;draw();
         })
@@ -512,6 +512,8 @@ export function openSettings(current,{setup=false,initialTab=0,save,interfaces,p
       const names=[...tabs,'Persönlich','Import und Export','Schnittstellen'];
       const desktopNav=el('div');
       desktopNav.className='settings-tabs';
+      const previousNav=dialog.querySelector('.settings-tabs');
+      if(previousNav)animateTabs(desktopNav,previousNav);
       desktopNav.append(...names.map((name,i)=> {
         const entry=button(name,()=>go(null,i),i!==tab);
         entry.setAttribute('aria-pressed',String(i===tab));

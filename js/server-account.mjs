@@ -1,6 +1,6 @@
-import {button,details,dialogLayout,download,el,group,label,select} from './ui.mjs';
+import {button,details,dialogLayout,download,el,group,label,select,loadingNotice,showWhile,confirmCritical,searchField,searchMatch,animateTabs} from './ui.mjs';
 
-export const serverHeaders={'Content-Type':'application/json','X-KeyManager-Protocol':'5.0.4'};
+export const serverHeaders={'Content-Type':'application/json','X-KeyManager-Protocol':'5.0.5'};
 let current=null, pending;
 export const operatorState=()=>current;
 
@@ -145,6 +145,7 @@ export async function operatorCredential(options={}) {
         if(setup&&!code){message.textContent='Bitte zuerst die Freigabedatei herunterladen und hochladen.';return;}
         submit.disabled=true;
         let submittedPassword=password.value;
+        const indicator=loadingNotice('Anmeldung wird geprüft …');form.append(indicator);
         try {
           const value=await serverAccount(setup?'setup':'login',{
             user:user.value,password:submittedPassword,
@@ -159,7 +160,7 @@ export async function operatorCredential(options={}) {
           message.textContent=error.message;
           password.value='';
           password.focus();
-        } finally {submittedPassword=password.value='';submit.disabled=false;}
+        } finally {submittedPassword=password.value='';indicator.remove();submit.disabled=false;}
       };
       dialog.showModal();
     });
@@ -170,7 +171,12 @@ export async function operatorCredential(options={}) {
 export async function openServerAdministration(dialog) {
   const actor=await operatorCredential();
   if(actor.role!=='admin')throw Error('Die Serververwaltung erfordert ein Administratorkonto.');
-  const admin=await serverAccount('admin');
+  dialogLayout(dialog,'Serververwaltung',[loadingNotice('Benutzerkonten werden geladen …')],{actions:[button('Schließen',()=>dialog.close())]});
+  if(!dialog.open)dialog.showModal();
+  let admin;
+  try {admin=await serverAccount('admin');}
+  catch(error){if(dialog.open)dialogLayout(dialog,'Serververwaltung',[el('p',error.message)],{actions:[button('Schließen',()=>dialog.close())]});return;}
+  if(!dialog.open)return;
   const message=el('p');message.setAttribute('role','status');
   const pass=formInput('password','current-password'), target=formInput('text'), newPass=formInput('password','new-password');
   let role='reader';
@@ -195,20 +201,28 @@ export async function openServerAdministration(dialog) {
     catch(error){message.textContent=error.message;}
     finally{pass.value='';newPass.value='';backupPass.value='';if(trigger)trigger.disabled=false;}
   });
-  const authorized=(name,data)=>serverAccount(name,{...data,confirmPassword:pass.value});
+  const request=(name,data)=>showWhile(message.parentElement,'Serverdaten werden verarbeitet …',()=>serverAccount(name,data));
+  const authorized=(name,data)=>request(name,{...data,confirmPassword:pass.value});
   const saveFile=(name,value)=>download(new Blob([JSON.stringify(value)],{type:'application/json'}),name);
-  controls.append(el('h3','Benutzerkonten'),choose,label('Benutzername',target),picker,label('Aktiv',enabled),
+  const search=searchField('Benutzerkonten suchen',query=>{
+    const accounts=choose.querySelector('select');
+    const current=accounts.value;
+    const matching=Object.keys(admin.accounts).filter(name=>searchMatch(query,name,admin.accounts[name]?.role));
+    accounts.replaceChildren(new Option('Neues Konto',''),...matching.map(name=>new Option(name,name)));
+    accounts.value=matching.includes(current)?current:'';
+  });
+  controls.append(el('h3','Benutzerkonten'),search,choose,label('Benutzername',target),picker,label('Aktiv',enabled),
     label('Neues Passwort',newPass),
     group(action('Konto speichern',async()=>{await authorized('account',{user:target.value,role,enabled:enabled.checked,password:newPass.value});dialog.close();}),
-      action('Konto löschen',async()=>{if(confirm('Dieses Benutzerkonto löschen?')){await authorized('account',{user:target.value,delete:true});dialog.close();}})),
+      action('Konto löschen',async()=>{if(await confirmCritical('Dieses Benutzerkonto löschen?')){await authorized('account',{user:target.value,delete:true});dialog.close();}})),
     el('h3','Sicherheit und Protokolle'),label('Aufbewahrung in Monaten',retention),
     action('Aufbewahrung speichern',()=>authorized('retention',{months:Number(retention.value)})),
-    label('Monat des Protokolls',month),group(action('Protokoll anzeigen',async()=>{stateField.textContent=(await serverAccount('audit',{month:month.value})).entries.map(row=>[row.time,row.actor,row.action,row.outcome,row.correlation].filter(Boolean).join(' · ')).join('\n')||'Keine Einträge.';}),
-      action('Protokoll exportieren',async()=>{const entries=(await serverAccount('audit',{month:month.value})).entries;saveFile('KeyManager-Protokoll-'+month.value+'.json',entries);})),stateField,
+    label('Monat des Protokolls',month),group(action('Protokoll anzeigen',async()=>{stateField.textContent=(await request('audit',{month:month.value})).entries.map(row=>[row.time,row.actor,row.action,row.outcome,row.correlation].filter(Boolean).join(' · ')).join('\n')||'Keine Einträge.';}),
+      action('Protokoll exportieren',async()=>{const entries=(await request('audit',{month:month.value})).entries;saveFile('KeyManager-Protokoll-'+month.value+'.json',entries);})),stateField,
     el('h3','Technischer Unterschriftsnachweis'),
     label('KleverKey-Organisation',organization),label('Vorgangsnummer des Nachweises',transaction),
     action('Unterschriftsnachweis löschen',async()=>{
-      if(confirm('Den technischen Unterschriftsnachweis zu diesem Vorgang löschen?'))await authorized('removeEvidence',{organization:organization.value,transaction:transaction.value});
+      if(await confirmCritical('Den technischen Unterschriftsnachweis zu diesem Vorgang löschen?'))await authorized('removeEvidence',{organization:organization.value,transaction:transaction.value});
     }),
     el('h3','Verschlüsselte Serversicherung'),label('Sicherungspasswort',backupPass),label('Sicherung wiederherstellen',backupFile),
     group(action('Konfiguration sichern',async()=>{const value=await authorized('backup',{backupPassword:backupPass.value});saveFile('KeyManager-Server-Sicherung.json',value);}),
@@ -217,7 +231,24 @@ export async function openServerAdministration(dialog) {
         if(!confirm('Konten, Einstellungen und KleverKey-Konfiguration aus der Sicherung übernehmen?'))return;
         await authorized('restore',{backupPassword:backupPass.value,backup:JSON.parse(await file.text())});remember(null);dialog.close();
       })));
-  dialogLayout(dialog,'Serververwaltung',[label('Aktuelles Administratorpasswort',pass),message,controls],{actions:[button('Schließen',()=>dialog.close())]});
+  const pages=[];
+  for(const entry of [...controls.children]){
+    if(entry.tagName==='H3'){const panel=el('section');pages.push({title:entry.textContent,panel});}
+    pages.at(-1).panel.append(entry);
+  }
+  const tabs=group();tabs.classList.add('inv-nav','km-admin-tabs');
+  let selected=0;
+  const draw=()=>{
+    animateTabs(tabs);
+    tabs.replaceChildren(...pages.map(({title,panel},index)=>{
+      panel.hidden=index!==selected;
+      const tab=button(title,()=>{selected=index;draw();});
+      tab.setAttribute('aria-pressed',String(index===selected));return tab;
+    }));
+  };
+  draw();
+  dialogLayout(dialog,'Serververwaltung',[label('Aktuelles Administratorpasswort',pass),message,...pages.map(page=>page.panel)],
+    {navigation:[tabs],actions:[button('Schließen',()=>dialog.close())]});
   dialog.classList.add('large-dialog');
   if(!dialog.open)dialog.showModal();
 }

@@ -1,7 +1,7 @@
 import {operatorCredential,operatorState,remember,serverAccount,serverHeaders} from './server-account.mjs';
 import {idleMinutes,observeActivity} from './idle-policy.mjs';
 import {planKleverKey,groupIds,groupLabel,collectPages,executeBooking} from './kk-plan.mjs';
-import {el,button,field,select,dialogLayout,group,label} from './ui.mjs';
+import {el,button,field,select,dialogLayout,group,label,confirmCritical,searchField,searchMatch,loadingNotice,animateTabs} from './ui.mjs';
 import {decryptProject} from './project-files.mjs';
 const storage='km5-kleverkey:'+location.pathname;
 let snapshots=new Map(), activeProfile='', secret=null, timer, generation=0;
@@ -198,12 +198,12 @@ export function openKleverKey(profile,dialog,render){
  };
  const feedback=el('p',secret?'Verbunden · Organisation '+secret.organization+' · '+kkModeLabel(profile):'KleverKey ist getrennt.');const output=el('div');const password=el('input');password.type='password';password.autocomplete='off';const repeat=el('input');repeat.type='password';repeat.autocomplete='off';const keyInput=el('input');keyInput.type='password';keyInput.autocomplete='off';const org=el('input');org.inputMode='numeric';org.value=secret?.organization||'';const file=el('input');file.type='file';file.accept='.json';
  let current='users',query='',busy=false;
- const paint=()=>{output.replaceChildren();const v=snapshots.get(current);if(!v)return;output.append(el('h3',resources.find(x=>x[0]===current)[1]),el('p',rows(v).length+' geladen / '+(v.totalItems??'?')+' gemeldet'+(complete(v)?' – Anzahl vollständig':' – Vollständigkeit nicht bestätigt')));const list=el('div');for(const x of rows(v)){let t=current==='users'?name(x)+' · ID '+x.id:current==='devices/smart-cards'?String(x.deviceHexId||x.name)+' · '+(x.user?name(x.user):'Keine Zuordnung gemeldet'):current==='permissions'?name(x.lock)+' · Berechtigung '+x.id:name(x)+(current==='access-groups'?' · '+(x.locks?.length??'?')+' Schlösser':'');if(t.toLowerCase().includes(query.toLowerCase())){
+ const paint=()=>{output.replaceChildren();const v=snapshots.get(current);if(!v)return;output.append(el('h3',resources.find(x=>x[0]===current)[1]),el('p',rows(v).length+' geladen / '+(v.totalItems??'?')+' gemeldet'+(complete(v)?' – Anzahl vollständig':' – Vollständigkeit nicht bestätigt')));const list=el('div');for(const x of rows(v)){let t=current==='users'?name(x)+' · ID '+x.id:current==='devices/smart-cards'?String(x.deviceHexId||x.name)+' · '+(x.user?name(x.user):'Keine Zuordnung gemeldet'):current==='permissions'?name(x.lock)+' · Berechtigung '+x.id:name(x)+(current==='access-groups'?' · '+(x.locks?.length??'?')+' Schlösser':'');if(searchMatch(query,t,x.id,x.deviceHexId,x.email,x.user?.id)){
     const line=el('p',t);list.append(line);
     if(current==='users'&&x.type===2&&secret?.role==='admin'&&kkMode(profile)==='production'&&complete(snapshots.get('devices/smart-cards'))&&
       !rows(snapshots.get('devices/smart-cards')).some(card=>card.user?.id===x.id)){
       const remove=button('Benutzer löschen',async()=>{
-        if(!confirm(name(x)+' [#'+x.id+'] aus KleverKey löschen?'))return;
+        if(!await confirmCritical(name(x)+' [#'+x.id+'] aus KleverKey löschen?'))return;
         remove.disabled=true;
         try{
           await api({action:'approveDelete',token:operatorToken,userId:x.id});
@@ -213,8 +213,8 @@ export function openKleverKey(profile,dialog,render){
         catch(error){feedback.textContent=error.message;}finally{remove.disabled=false;}
       });line.append(' ',remove);
     }
-  }}output.append(list);};
- const run=async()=>{if(busy)return;if(!secret){feedback.textContent='Bitte KleverKey verbinden.';return;}busy=true;const g=generation;snapshots.clear();if(expired()){lock();busy=false;return;}touch();try{const organization=secret.organization;for(const [r,n] of resources){if(g!==generation)return;feedback.textContent='Organisation '+organization+': Lade '+n+' …';const result=await readResource(r);if(g!==generation)return;snapshots.set(r,result);}feedback.textContent='Organisation '+organization+' – Abruf abgeschlossen.';}catch(e){if(g===generation)feedback.textContent=e.message;}finally{busy=false;paint();}};
+  }}if(!list.childElementCount)list.append(el('p','Keine passenden Einträge.'));output.append(list);};
+ const run=async()=>{if(busy)return;if(!secret){feedback.textContent='Bitte KleverKey verbinden.';return;}busy=true;const g=generation;output.replaceChildren(loadingNotice('KleverKey-Daten werden synchronisiert …'));snapshots.clear();if(expired()){lock();busy=false;return;}touch();try{const organization=secret.organization;for(const [r,n] of resources){if(g!==generation)return;feedback.textContent='Organisation '+organization+': Lade '+n+' …';const result=await readResource(r);if(g!==generation)return;snapshots.set(r,result);}feedback.textContent='Organisation '+organization+' – Abruf abgeschlossen.';}catch(e){if(g===generation)feedback.textContent=e.message;}finally{busy=false;paint();}};
  const saveServer=async()=>{
    if(busy)return;
    busy=true;
@@ -229,10 +229,10 @@ export function openKleverKey(profile,dialog,render){
  const unlock=async()=>{
    if(busy)return;
    busy=true;
-   try{await unlockWorkspace(profile);org.value=secret.organization;}
+   try{output.replaceChildren(loadingNotice('KleverKey wird verbunden …'));await unlockWorkspace(profile);org.value=secret.organization;}
    catch(error){feedback.textContent=error.message;}
    finally{busy=false;}
-   if(secret)await run();
+   if(secret)await run();else paint();
  };
  const logout=()=>{lock();feedback.textContent='Schnittstelle gesperrt.';};
  document.addEventListener('kk-locked',()=>{output.replaceChildren();feedback.textContent='Schnittstelle gesperrt.';},{signal:(()=>{dialog._kkAbort?.abort();dialog._kkAbort=new AbortController();return dialog._kkAbort.signal;})()});
@@ -240,7 +240,16 @@ export function openKleverKey(profile,dialog,render){
  modeStatus.className='kk-mode-status';
  modeStatus.setAttribute('role','status');
  document.addEventListener('kk-locked',()=>modeStatus.textContent=kkModeLabel(profile),{signal:dialog._kkAbort.signal});
- dialogLayout(dialog,'Schnittstellen – KleverKey',[el('p','KleverKey-Zugangsdaten werden geschützt auf dem Server gespeichert. Für den Import einer vorhandenen API-Datei das bisherige Dateipasswort verwenden.'),label('Organisations-ID',org),label('API-Key (bei Änderung neu eingeben)',keyInput),label('API-Dateipasswort',password),label('Administratorpasswort bestätigen',repeat),label('Vorhandene API-Datei',file),button('Zugangsdaten auf dem Server speichern',saveServer),group(button('Verbinden und prüfen',unlock),button('Synchronisieren',run),button('Sperren',logout)),el('h3','Ausführungsmodus'),modeStatus,el('p','Den Modus im Hauptfenster wechseln.'),el('h3','Schließmedien zuordnen'),...profile.types.map(t=>select(t.name,[['','Keine Schnittstelle'],['kleverkey','KleverKey']],cfg.bindings[t.id]||'',v=>{cfg.bindings[t.id]=v;save();})),group(...resources.map(([r,n])=>button(n,()=>{current=r;paint();}))),field('Liste durchsuchen','',v=>{query=v;paint();}),feedback,output],{actions:[button('Schließen',()=>{password.value=repeat.value=keyInput.value='';dialog.close();render();})]});dialog.oncancel=null;dialog.classList.remove('compact-save','inventory-workspace');dialog.classList.add('large-dialog');if(!dialog.open)dialog.showModal();paint();
+ const resourceTabs=group();resourceTabs.classList.add('inv-nav');
+ const drawTabs=()=>{
+   animateTabs(resourceTabs);
+   resourceTabs.replaceChildren(...resources.map(([key,title])=>{
+     const node=button(title,()=>{current=key;drawTabs();paint();});
+     node.setAttribute('aria-current',String(key===current));return node;
+   }));
+ };
+ drawTabs();
+ dialogLayout(dialog,'Schnittstellen – KleverKey',[el('p','KleverKey-Zugangsdaten werden geschützt auf dem Server gespeichert. Für den Import einer vorhandenen API-Datei das bisherige Dateipasswort verwenden.'),label('Organisations-ID',org),label('API-Key (bei Änderung neu eingeben)',keyInput),label('API-Dateipasswort',password),label('Administratorpasswort bestätigen',repeat),label('Vorhandene API-Datei',file),button('Zugangsdaten auf dem Server speichern',saveServer),group(button('Verbinden und prüfen',unlock),button('Synchronisieren',run),button('Sperren',logout)),el('h3','Ausführungsmodus'),modeStatus,el('p','Den Modus im Hauptfenster wechseln.'),el('h3','Schließmedien zuordnen'),...profile.types.map(t=>select(t.name,[['','Keine Schnittstelle'],['kleverkey','KleverKey']],cfg.bindings[t.id]||'',v=>{cfg.bindings[t.id]=v;save();})),resourceTabs,searchField('Liste durchsuchen',v=>{query=v;paint();}),feedback,output],{actions:[button('Schließen',()=>{password.value=repeat.value=keyInput.value='';dialog.close();render();})]});dialog.oncancel=null;dialog.classList.remove('compact-save','inventory-workspace');dialog.classList.add('large-dialog');if(!dialog.open)dialog.showModal();paint();
 }
 
 export async function preflight(profile,tx,options={}) {
@@ -252,10 +261,11 @@ export async function preflight(profile,tx,options={}) {
  } catch(e){return {errors:[e.message],actions:[]};}
 }
 
-export async function runKleverKey(profile,booking,save,lost,workspace,attest) {
+export async function runKleverKey(profile,booking,save,lost,workspace,attest,onStage=()=>{}) {
  if(executing)throw Error('Eine KleverKey-Buchung läuft bereits.');
  if(expired())lock();
  const g=generation;
+ const notifyStage=step=>{try{onStage(step);}catch(error){console.warn('Buchungsanzeige:',error.message);}};
  const allowed=intent=>g===generation && kkMode(profile)==='production' &&
    String(secret?.organization)===intent.organization && workspace();
  if(!allowed(booking.intent))throw Error('Produktivmodus, passende Organisation und geöffnetes Projekt erforderlich.');
@@ -269,6 +279,7 @@ export async function runKleverKey(profile,booking,save,lost,workspace,attest) {
      };
      if(typeof booking.pdfDigest!=='string'||!/^[a-f0-9]{64}$/.test(booking.pdfDigest))throw Error('Prüfwert des unterschriebenen PDF fehlt.');
      const intent={intent:booking.intent,proof:booking.proof};
+     notifyStage('approval');
      const pending=await submit({action:'prepareApproval',...intent});
      if(pending?.attested===true)await submit({action:'approve',...intent});
      else {
@@ -279,6 +290,7 @@ export async function runKleverKey(profile,booking,save,lost,workspace,attest) {
        try {await submit({action:'approve',...intent,challenge:pending.challenge,password});}
        finally {password='';}
      }
+     notifyStage('recover');
      const history=await submit({action:'recover',groupIds:booking.intent.automaticGroups?[...new Set([...booking.intent.prior,...booking.intent.desired])]:[]});
      if(!history||typeof history!=='object'||Array.isArray(history))throw Error('Früherer Ausführungsstatus konnte nicht gelesen werden.');
      const progress={...booking.progress};
@@ -290,7 +302,7 @@ export async function runKleverKey(profile,booking,save,lost,workspace,attest) {
      }
      return executeBooking({...booking,progress},{read:()=>freshState(profile),save:next=>save({
        ...next,operator:actor?.user??null,organization:booking.intent.organization
-     }),lost,allowed,write:submit});
+     }),lost,allowed,write:submit,onStage:notifyStage});
    };
    if(navigator.locks?.request) {
      return await navigator.locks.request('km-kk-'+booking.intent.organization,{ifAvailable:true},lock=>{

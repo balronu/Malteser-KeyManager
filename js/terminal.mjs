@@ -6,7 +6,7 @@ import {VERSION} from './model-core.mjs';
 import {relay,hex,unhex,b64,unb64} from './relay.mjs';
 import {qrMatrix,QR_PREFIX} from './formats.mjs';
 import {initSig,clearSig,openPad,closePad,startQR,stopQR} from './capture.mjs';
-import {byId,el,button,group,field,notice as setNotice} from './ui.mjs';
+import {byId,el,button,group,field,notice as setNotice,animateTabs} from './ui.mjs';
 
 const remote=byId('remoteDialog'), status=byId('remoteStatus'), display=byId('pairQR');
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -349,7 +349,7 @@ export async function mobileTerminal(hash,{standalone=false}={}) {
   const scanTab=button('Scannen',()=>selectMode('scan'));
   const signTab=button('Unterschrift',()=>selectMode('sign'));
   const close=button(standalone?'Verbindung trennen':'Trennen',stop);
-  const tabs=group(scanTab,signTab,reconnect,close);
+  const tabs=group(scanTab,signTab,reconnect,close);tabs.classList.add('km-admin-tabs');
   const head=el('header');head.className='km-header';
   const headingText=el('div');headingText.className='km-header-text';headingText.append(heading,el('div','Version '+VERSION));
   const logo=el('img');logo.className='terminal-logo';logo.src=new URL('malteser-logo.jpg',installation);logo.alt='Malteser';
@@ -395,6 +395,7 @@ export async function mobileTerminal(hash,{standalone=false}={}) {
     review.hidden=!signing;
     panel.classList.toggle('terminal-signing',signing);
     canvas.hidden=signActions.hidden=!signing;
+    if(scanTab.getAttribute('aria-pressed')!==String(mode==='scan'))animateTabs(tabs);
     scanTab.setAttribute('aria-pressed',String(mode==='scan'));
     signTab.setAttribute('aria-pressed',String(mode==='sign'));
     for(const node of scanActions.querySelectorAll('button,input'))node.disabled=!active||busy||connecting;

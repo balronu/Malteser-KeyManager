@@ -23,7 +23,7 @@ const operatorPassword='Synthetisches-Betreiberpasswort-2026';
 let origin,browserOrigin,php,browser,temp,encrypted,root,operatorCookie,proxy,fallback,startPhp,privateHome;
 const loopbackFixture=process.env.KM_WEBKIT_LOOPBACK==='1';
 const source=resolve(process.env.KM_INSTALLATION??'.');
-const protocol={'Content-Type':'application/json','X-KeyManager-Protocol':'5.0.4'};
+const protocol={'Content-Type':'application/json','X-KeyManager-Protocol':'5.0.5'};
 function localRequest(path,options={}) {
   return new Promise((resolve,reject)=>{
     const req=httpsRequest(origin+path,{...options,rejectUnauthorized:false},res=>{
@@ -217,11 +217,13 @@ test('Browser bucht lokal, speichert PDF und Projekt, erstellt danach ein histor
   try{
     const page=await app(context);
     assert.equal(await page.title(),'Malteser KeyManager');
-    await page.getByText('Version 5.0.4',{exact:true}).waitFor();
+    await page.getByText('Version 5.0.5',{exact:true}).waitFor();
     await configureFolder(page);await openProject(page,true);await draft(page);
     await page.getByLabel(/^Vorgangsdatum/).fill('13.02.2025');await sign(page);
     await click(page,'Buchen und speichern');
     await page.getByText(/Vorgang abgeschlossen. PDF gespeichert/).waitFor();
+    await page.locator('.km-booking-success').waitFor();
+    assert.doesNotMatch(await page.locator('.km-booking-progress').innerText(),/KleverKey/);
     const persisted=await savedProject(page);
     assert.equal(persisted.records.length,1);assert.equal(persisted.people[0].items.length,1);
     assert.equal(persisted.records[0].document.movements[0].serial,'Schlüssel-4711');
@@ -282,7 +284,7 @@ test('Externe Unterschrift übersteht geschlossene Betreiberseite und wird erst 
     const downloaded=page.waitForEvent('download');
     await click(page,'Buchen und speichern');
     assert.match((await downloaded).suggestedFilename(),/\.pdf$/);
-    await page.getByText(/Vorgang abgeschlossen/).waitFor();
+    await page.locator('#status').filter({hasText:/Vorgang abgeschlossen/}).waitFor();
     assert.equal((await savedProject(page)).records.length,1);
     assert.ok(calls.includes('signature-create'));
   } finally {await signer.close();await operator.close();}
@@ -348,14 +350,17 @@ test('Browser ignoriert KleverKey bei Nein und kann eine fehlgeschlagene PDF-Abl
   } finally {await context.close();}
 });
 
-test('Browser verbindet KleverKey separat und bucht automatisch mit simuliertem Anbieter',{timeout:40000},async()=>{
+for(const partial of [false,true]) test(partial?'Teilbuchung zeigt offenen Kontrollschritt und bucht nicht doppelt':'Browser verbindet KleverKey separat und bucht automatisch mit simuliertem Anbieter',{timeout:40000},async()=>{
   const context=await browser.newContext({serviceWorkers:'block'});
   const user={id:1,type:2,firstName:'Test',lastName:'Person'};
   const card={id:2,deviceHexId:'0011223344556677',name:'Testgerät',user:null,isSynced:true};
-  const calls=[];
+  const calls=[];let assignedReads=0;
   try{
     await context.route('**/kleverkey.php',async route=>{
       const data=route.request().postDataJSON();calls.push(data.action??data.resource);
+      if(partial&&card.user&&data.resource==='devices/smart-cards'&&++assignedReads===2){
+        await route.fulfill({status:502,json:{error:'Kontrollabruf unterbrochen'}});return;
+      }
       let result={};
       if(data.action==='connection')result={organization:'101',role:'admin'};
       else if(data.action==='activate')result={token:'a'.repeat(64)};
@@ -373,10 +378,23 @@ test('Browser verbindet KleverKey separat und bucht automatisch mit simuliertem 
     await page.getByText(/PRODUKTIVMODUS · echte KleverKey-Buchung/).first().waitFor();
     await click(page,'Buchen und speichern');
     await page.getByLabel('Betreiberpasswort',{exact:true}).fill(operatorPassword);
+    assert.equal(await page.locator('#actions button').first().isDisabled(),true);
+    await page.locator('.km-booking-progress progress').waitFor();
     await click(page,'Geprüft und freigeben');
     await page.getByText(/Ergebnis in der Bestandsdatei gespeichert/).waitFor({timeout:15000});
     const result=await savedProject(page);
-    assert.equal(result.records.length,1);assert.equal(result.records[0].kleverkey.status,'success');
+    assert.equal(result.records.length,1);assert.equal(result.records[0].kleverkey.status,partial?'partial':'success');
+    if(partial){
+      await page.locator('.km-booking-progress').getByText(/Offen · KleverKey-Ergebnis kontrollieren/).waitFor();
+      assert.equal(await page.locator('.km-booking-success').count(),0);
+    }else{
+      await page.locator('.km-booking-success').waitFor();
+      if(process.env.KM_SCREENSHOTS){
+        await mkdir(process.env.KM_SCREENSHOTS,{recursive:true});
+        await page.locator('#actions').scrollIntoViewIfNeeded();
+        await page.screenshot({animations:'disabled',path:join(process.env.KM_SCREENSHOTS,'buchungsstand.png')});
+      }
+    }
     assert.equal(calls.filter(action=>action==='assign').length,1);
     assert.ok(!calls.some(action=>action==='groups'||action==='detach'));
   } finally {await context.close();}
@@ -443,10 +461,10 @@ test('PWA-Update ersetzt alte Caches und behält die Einstellungen',{timeout:300
         previous:[...await caches.keys()].filter(name=>
           name==='malteser-keymanager:'+main+':'+priorVersion||
           name==='malteser-mobil-terminal:'+terminal+':'+priorVersion),
-        current:['malteser-keymanager:'+main+':5.0.4-arbeitsbereich','malteser-mobil-terminal:'+terminal+':5.0.4-arbeitsbereich'],
+        current:['malteser-keymanager:'+main+':5.0.5','malteser-mobil-terminal:'+terminal+':5.0.5'],
         unrelated
       };
-    },process.env.KM_PRIOR_CACHE??'5.0.3-r5');
+    },process.env.KM_PRIOR_CACHE??'5.0.4-arbeitsbereich');
     assert.equal(cacheNames.previous.length,2);
     const key=configKey('/');
     const snapshot=await page.evaluate(key=>localStorage.getItem(key),key);
@@ -454,11 +472,11 @@ test('PWA-Update ersetzt alte Caches und behält die Einstellungen',{timeout:300
     await page.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});
     await Promise.all([page.waitForEvent('framenavigated',{predicate:frame=>frame===page.mainFrame()}),
       click(page,'Anwendung aktualisieren')]);
-    await page.getByText('Version 5.0.4',{exact:true}).waitFor();
+    await page.getByText('Version 5.0.5',{exact:true}).waitFor();
     await terminal.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});
     await Promise.all([terminal.waitForEvent('framenavigated',{predicate:frame=>frame===terminal.mainFrame()}),
       click(terminal,'Terminal aktualisieren')]);
-    await terminal.getByText('Version 5.0.4',{exact:true}).waitFor();
+    await terminal.getByText('Version 5.0.5',{exact:true}).waitFor();
     assert.equal(await terminal.title(),'Malteser KeyManager');
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),snapshot);
     assert.equal(await page.title(),'Malteser KeyManager');
@@ -472,8 +490,8 @@ test('PWA-Update ersetzt alte Caches und behält die Einstellungen',{timeout:300
         !!await mobile.match('/js/model-core.mjs'),!!await app.match('/js/app-beta4.mjs')];
     },cacheNames.current),[true,true,true,false]);
     await context.setOffline(true);await page.reload();await terminal.reload();
-    await page.getByText('Version 5.0.4',{exact:true}).waitFor();
-    await terminal.getByText('Version 5.0.4',{exact:true}).waitFor();
+    await page.getByText('Version 5.0.5',{exact:true}).waitFor();
+    await terminal.getByText('Version 5.0.5',{exact:true}).waitFor();
   } finally {await rm(marker,{force:true});await context.close();}
 });
 
@@ -1046,7 +1064,8 @@ test('API-Benutzerverwaltung löscht den ausgewählten verwalteten Benutzer ohne
     await page.getByText(/Zugeordneter Test/).waitFor();
     assert.equal(await page.getByRole('button',{name:'Benutzer löschen',exact:true}).count(),1);
     await click(page,'Benutzer löschen');
-    await page.getByText(/Löschbarer Test/).waitFor({state:'hidden'});
+    await click(page,'Per Dialog bestätigen');
+    await page.locator('#workDialog').getByText(/Löschbarer Test · ID 31/).waitFor({state:'hidden'});
     assert.deepEqual(deletes,[31]);
     assert.equal(users.length,1);assert.equal(cards[0].user.id,41);
   }finally{await context.close();}
@@ -1201,14 +1220,14 @@ test('Anmeldung öffnet gemerkten Bestand, synchronisiert lesend und erinnert si
     await page.getByLabel('Benutzername',{exact:true}).fill('synthetic');
     await page.getByLabel('Passwort',{exact:true}).fill(operatorPassword);
     await click(page.getByRole('dialog',{name:'Betreiberanmeldung'}),'Anmelden');
-    await page.locator('.km-workspace-status').filter({hasText:/Bestand: Testbestand.*Testmodus/}).waitFor();
+    await page.locator('.km-workspace-status').filter({hasText:/Bestand: Testbestand.*Entsperrt.*Testmodus/}).waitFor();
     assert.ok(calls.includes('access-groups'));
     assert.ok(!calls.includes('activate'));
     const mode=page.getByLabel('KleverKey-Produktivmodus',{exact:true});
     await mode.check();
     await page.locator('.km-workspace-status').filter({hasText:/PRODUKTIVMODUS/}).waitFor();
     await mode.uncheck();
-    await page.locator('.km-workspace-status').filter({hasText:/Bestand: Testbestand.*Testmodus/}).waitFor();
+    await page.locator('.km-workspace-status').filter({hasText:/Bestand: Testbestand.*Entsperrt.*Testmodus/}).waitFor();
     assert.ok(calls.includes('lock'));
     await click(page,'KleverKey sperren');
     await click(page,'KleverKey neu verbinden');
@@ -1362,7 +1381,7 @@ test('Installation im Unterordner startet ohne Konto und verweigert ungeeignete 
   const context=await browser.newContext();
   try{
     const page=await app(context,'/alternate/');
-    await page.getByText('Version 5.0.4',{exact:true}).waitFor();
+    await page.getByText('Version 5.0.5',{exact:true}).waitFor();
     assert.equal(await page.title(),'Malteser KeyManager');
     assert.equal(await page.evaluate(async()=>!!await navigator.serviceWorker.getRegistration()),true);
   }finally{await context.close();}
@@ -1383,7 +1402,7 @@ test('PWA aktiviert keinen Cache mit abweichender Ressource',async()=>{
       });
     });
     assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller),null);
-    assert.ok(!(await page.evaluate(()=>caches.keys())).some(name=>name.endsWith(':5.0.4-arbeitsbereich')));
+    assert.ok(!(await page.evaluate(()=>caches.keys())).some(name=>name.endsWith(':5.0.5')));
   }finally{await context.close();await rm(marker,{force:true});}
 });
 
@@ -1538,12 +1557,12 @@ test('Shared-Hosting erkennt übergeordneten Webordner und hält die automatisch
   assert.deepEqual(await readdir(formerlyPublic),[]);
 });
 
-test('5.0.3-Update behält den privaten Kontostand und erlaubt persönliche Automatikoptionen',{skip:!process.env.KM_PRIOR_INSTALLATION},async()=>{
+test('5.0.4-Update behält den privaten Kontostand und erlaubt persönliche Automatikoptionen',{skip:!process.env.KM_PRIOR_INSTALLATION},async()=>{
   const marker=join(temp,'prior'),header={Cookie:operatorCookie};
   await writeFile(marker,'1');
   let old;
   try {
-    const response=await endpoint('server-settings.php',{action:'status'},{...header,'X-KeyManager-Protocol':'5.0.3'});
+    const response=await endpoint('server-settings.php',{action:'status'},{...header,'X-KeyManager-Protocol':'5.0.4'});
     assert.equal(response.status,200);
     old=(await response.json()).settings;
   }finally{await rm(marker);}
@@ -1629,4 +1648,111 @@ test('Anmeldepasswort öffnet verschlüsselten Bestand einmalig oder fragt das s
       }finally{await context.close();}
     }
   }finally{await save(original.personal);}
+});
+
+test('Oberfläche 5.0.5: Register, Suche, Dialog, Halteabbruch und reduzierte Bewegung',{timeout:35000},async()=>{
+  for(const mobile of [false,true]){
+    const context=await browser.newContext({serviceWorkers:'block',reducedMotion:mobile?'reduce':'no-preference',
+      viewport:mobile?{width:390,height:844}:{width:1280,height:940}});
+    try{
+      const page=await app(context);
+      const modes=page.locator('#modes');
+      await click(modes,'Tausch');
+      assert.equal(await modes.getByRole('button',{name:'Tausch',exact:true}).getAttribute('aria-pressed'),'true');
+      await click(modes,'Ausgabe');
+      await page.getByLabel('Serienausgabe',{exact:true}).check();
+      assert.equal(await page.getByLabel('Serienausgabe',{exact:true}).isChecked(),true);
+      if(mobile){
+        assert.equal(await page.locator('.km-toggle-track').first().evaluate(n=>getComputedStyle(n).transitionDuration),'0s');
+        assert.equal(await page.locator('#workspace').evaluate(n=>n.scrollWidth<=n.clientWidth),true);
+      }
+      if(process.env.KM_SCREENSHOTS){
+        await mkdir(process.env.KM_SCREENSHOTS,{recursive:true});
+        await page.screenshot({animations:'disabled',path:join(process.env.KM_SCREENSHOTS,mobile?'mobil.png':'arbeitsbereich.png')});
+      }
+      await page.getByRole('button',{name:'synthetic',exact:true}).waitFor();
+      const organization=await page.locator('#organization').textContent();
+      const testProject={...project,organization};
+      await inventory(page);
+      await page.getByLabel('Projekt öffnen',{exact:true}).setInputFiles({
+        name:'testbestand.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(testProject))
+      });
+      await click(page,'Personen & Bestände');
+      const search=page.getByRole('searchbox',{name:'Person oder Medium suchen'});
+      await search.fill('test person');
+      await page.getByText('Test Person – Offen',{exact:true}).waitFor();
+      await search.fill('Unbekannter Name');
+      assert.equal(await page.getByText('Test Person – Offen',{exact:true}).count(),0);
+      await click(page,'Suche leeren');
+      await click(page,'Bestand bearbeiten');
+      const remove=page.getByRole('button',{name:'Person löschen',exact:true});
+      await remove.focus();await page.keyboard.press('Enter');
+      const dialog=page.getByRole('dialog',{name:'Kritische Aktion bestätigen'});
+      await dialog.waitFor();
+      assert.equal(await dialog.getByRole('button',{name:'Abbrechen',exact:true}).evaluate(n=>document.activeElement===n),true);
+      if(mobile)assert.equal(await dialog.evaluate(n=>getComputedStyle(n).animationName),'none');
+      const hold=dialog.getByRole('button',{name:'Zum Bestätigen halten'});
+      const rect=await hold.boundingBox();
+      await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);
+      await page.mouse.down();
+      await page.waitForFunction(()=>document.querySelector('dialog[open] .km-hold')?.closest('dialog').querySelector('progress').value>0);
+      await page.mouse.up();
+      assert.equal(await dialog.isVisible(),true);
+      assert.equal(await dialog.getByRole('progressbar').getAttribute('value'),'0');
+      if(!mobile){
+        await click(dialog,'Abbrechen');
+        assert.equal(await remove.isVisible(),true);
+        await click(page,'Person löschen');
+        await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);
+        await page.mouse.down();await dialog.waitFor({state:'hidden',timeout:4500});await page.mouse.up();
+      }else{
+        await dialog.getByRole('button',{name:'Per Dialog bestätigen'}).focus();
+        await page.keyboard.press('Enter');
+        await dialog.waitFor({state:'hidden'});
+      }
+      await click(page,'Personen & Bestände');
+      assert.equal(await page.getByText('Test Person – Offen',{exact:true}).count(),0);
+    }finally{await context.close();}
+  }
+});
+
+test('KleverKey-Ladeanzeige erscheint nur während des Abrufs und endet auch bei Fehler',async()=>{
+  const context=await browser.newContext({serviceWorkers:'block'});
+  try{
+    let release,fail=false;
+    await context.route('**/kleverkey.php',async route=>{
+      const op=route.request().postDataJSON();
+      if(op.action==='connection'){
+        await new Promise(resolve=>release=resolve);
+        if(fail){await route.fulfill({status:502,json:{error:'Testverbindung fehlgeschlagen'}});return;}
+      }
+      await route.fulfill({json:{data:op.action==='connection'?{organization:'101',role:'reader'}:op.resource==='organization'?{id:101}:{items:[],totalItems:0}}});
+    });
+    const page=await app(context);
+    const loading=page.locator('#workspace-load .km-skeleton');
+    await click(page,'KleverKey verbinden');await loading.waitFor();release();
+    await loading.waitFor({state:'detached'});
+    await click(page,'KleverKey sperren');fail=true;
+    await click(page,'KleverKey verbinden');await loading.waitFor();release();
+    await loading.waitFor({state:'detached'});
+    await page.getByText('Testverbindung fehlgeschlagen',{exact:true}).waitFor();
+  }finally{await context.close();}
+});
+
+test('Serververwaltung zeigt Register und filtert die erlaubte Kontenliste',async()=>{
+  const context=await browser.newContext({serviceWorkers:'block'});
+  try{
+    const page=await app(context);
+    await click(page,'synthetic');await click(page,'Serververwaltung');
+    const accounts=page.getByRole('combobox',{name:/Vorhandene Konten/});
+    await accounts.waitFor().catch(async error=>{throw Error((await page.locator('#workDialog').innerText())+' '+(await page.locator('#status').innerText()),{cause:error});});
+    await page.getByRole('searchbox',{name:'Benutzerkonten suchen'}).fill('unbekannt');
+    assert.equal(await accounts.locator('option').count(),1);
+    await click(page,'Suche leeren');
+    assert.ok(await accounts.locator('option').count()>1);
+    await click(page,'Sicherheit und Protokolle');
+    await page.getByLabel('Aufbewahrung in Monaten').waitFor();
+    await click(page,'Verschlüsselte Serversicherung');
+    await page.getByLabel('Sicherungspasswort',{exact:true}).waitFor();
+  }finally{await context.close();}
 });

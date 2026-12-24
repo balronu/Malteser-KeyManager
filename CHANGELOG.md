@@ -1,5 +1,13 @@
 # Änderungsübersicht
 
+## 5.0.5 Stable – Design- und Bedienungsupdate
+
+- Einheitliche Schalter, animierte Register, kurze Dialogübergänge und Systemoption für reduzierte Bewegung.
+- Kritische Aktionen mit Haltefortschritt und Tastatur-Alternative. Bestehende Rollen- und Freigabeprüfungen bleiben wirksam.
+- Live-Suche, Ladeanzeigen für laufende I/O-Vorgänge und verständliche Zustandsanzeigen.
+- Tatsächliche Buchungsschritte, Teilerfolge und Unterschied zwischen PDF-Datei und Download sichtbar gemacht.
+- Installationshinweise und gemeinsames PDF-Handbuch aktualisiert.
+
 ## 5.0.4 Stable – Arbeitsbereich-Update
 
 - Beim automatischen Öffnen einer gemerkten verschlüsselten Bestandsdatei wird das Anmeldepasswort standardmäßig einmal lokal versucht. Bei Bedarf folgt die separate Projektpasswortabfrage.

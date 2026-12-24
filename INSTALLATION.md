@@ -1,6 +1,6 @@
-# Malteser KeyManager 5.0.4 installieren
+# Malteser KeyManager 5.0.5 installieren
 
-Das vollständige Installationspaket herunterladen und entpacken. Eine vorhandene 5.0.3-Installation lässt sich durch Überschreiben des Anwendungsordners aktualisieren.
+Das vollständige Installationspaket herunterladen und entpacken. Eine vorhandene 5.0.4-Installation lässt sich durch Überschreiben des Anwendungsordners aktualisieren.
 
 ## In wenigen Schritten einrichten
 
@@ -18,4 +18,4 @@ Sichere den Anwendungsordner, Projekte und gegebenenfalls den privaten Serverdat
 
 ## Wenn das Hosting keinen geschützten Speicher anbietet
 
-Wähle **Lokal weiterarbeiten** für Projekte, Unterschriften am Gerät und PDFs. Wenn du Serverfunktionen brauchst, frage deinen Anbieter nach einem **privaten, dauerhaft für PHP beschreibbaren Ordner außerhalb des Webordners**. Sobald der Anbieter diesen bereitgestellt hat, hilft **Erweiterte Einrichtung** beim Einbinden. [Anleitung für Hosting und Sicherungen](SERVERADMIN_5.0.3.md)
+Wähle **Lokal weiterarbeiten** für Projekte, Unterschriften am Gerät und PDFs. Wenn du Serverfunktionen brauchst, frage deinen Anbieter nach einem **privaten, dauerhaft für PHP beschreibbaren Ordner außerhalb des Webordners**. Sobald der Anbieter diesen bereitgestellt hat, hilft **Erweiterte Einrichtung** beim Einbinden. [Anleitung für Hosting und Sicherungen](SERVERADMIN.md)

@@ -1,7 +1,7 @@
 const SCOPE=self.registration.scope;
 const CACHE_PREFIX='malteser-mobil-terminal:'+SCOPE+':';
 const LEGACY_PREFIX='malteser-mobil-terminal-beta5:'+SCOPE+':';
-const CACHE=CACHE_PREFIX+'5.0.4-arbeitsbereich';
+const CACHE=CACHE_PREFIX+'5.0.5';
 const ASSETS=[
   './index.html','./manifest.webmanifest','./main.mjs',
   '../style.css','../malteser-logo.jpg','../icon-192.png','../icon-512.png','../schluessel-icon.png',
@@ -13,23 +13,23 @@ const INTEGRITY={
   "./index.html": "sha256-lkKrtlqyUa3a/zHHiaGC21zCBgroEqdZuZCIed7tK4k=",
   "./manifest.webmanifest": "sha256-9S9VAIPT8KnKq5vy08qGL3SCHKs8mvcXFiBhUFKy9qM=",
   "./main.mjs": "sha256-hohdBFhvdiA2VUviWzqsRPkazW6uC/SSSNzxQmX6FR0=",
-  "../style.css": "sha256-HDzJ90nR2YGC0gQMnFEoGWPSCfrOY+4t+/KJWM6Suzg=",
+  "../style.css": "sha256-DE53hW2J7b7YnJ43VP27ZHbWzIjUoV3YZ2SPaum9ohY=",
   "../malteser-logo.jpg": "sha256-MNjnZPHyo7iLxvFs69hAJSnJxl59ODgmU6r2ENxbIJU=",
   "../icon-192.png": "sha256-3e955VVMoftbTnyn9VelrhJxnLZPlQWXniTOCb3NSSM=",
   "../icon-512.png": "sha256-OxryCM600ip0qm2ZkdAh51HqC3nJ6J8epONkrU7fmRA=",
   "../schluessel-icon.png": "sha256-+IlT8sS7yliKnQBOMkiJD94WgZQsUYWI7G1/OsauXBc=",
   "../vendor/jsQR.js": "sha256-H5zg+DhuIFH1J4Pu/YP7ebne1Tc5msKmnAp8Z4MMJSg=",
-  "../js/terminal.mjs": "sha256-ilNHAeQuqqvtTTHWbxRCmGyVok3V7Rs9ZNcRUlZSyCY=",
+  "../js/terminal.mjs": "sha256-02vPdAh9DIVpdzisYvLyfOM517f1b/43/0E9mf0H5D4=",
   "../js/capture.mjs": "sha256-rY6lYacdTLrRNGXTFpx9fhQuXon4NRX80QdsUsHvcCs=",
-  "../js/server-account.mjs": "sha256-BjZHODzynP7RiuEP5vlPrUy4D1utqXPOTt5/Nyt+ExE=",
+  "../js/server-account.mjs": "sha256-TVOGbKzJbaKKoo32fsY+ZtR7umO3LB2ORHRPb4FryX0=",
   "../js/relay.mjs": "sha256-OW6AIxXaO3p85W5eD1oJ/21G1EZqTFA7dg1c7y8MvWw=",
-  "../js/model-core.mjs": "sha256-E8Cus1kVuMWokt5vjcysqgNTyUK+oR/oIHvuE4Qplcw=",
+  "../js/model-core.mjs": "sha256-+rGfp9y/LzIQvKp0X2XDzGXJc8Lg0A38OM71e0+yEG8=",
   "../js/idle-policy.mjs": "sha256-7wj4qipqjB4ehJtAui/LBuzUR0X5TBhiuFyR3XHuRHc=",
   "../js/formats.mjs": "sha256-amcc+Ivd9FUZI2cOoEzDqIbwOYZ/GphZ4U0E1i1wgjU=",
   "../js/pdf-attachment.mjs": "sha256-PggjLYJMK7PbiDMChn7uBBQeecWlYsW8+XpP/deFFpM=",
   "../js/signing-review.mjs": "sha256-ajgIr+KTJWLfzKSDpb1KhXi6AFheGFUiqIfS/xlfKNA=",
   "../js/historical-document.mjs": "sha256-O+NJXlp7v6lwme68dfcLOvqsDE/lb7cPOuwEKCku3Ak=",
-  "../js/ui.mjs": "sha256-dAJ3eU+PBWHmkmervNd9fvQETST2B7r74zE8n3qU6rI=",
+  "../js/ui.mjs": "sha256-YwarzdhloH+aZu3x7amSmhLuMh4tLxWuadbOYRj3Tck=",
   "../js/external-signatures.mjs": "sha256-FuF4fC+8Le2GOvePaX/8usfCE+vA31lXrNM4YNWenvY="
 };
 // End asset integrity.

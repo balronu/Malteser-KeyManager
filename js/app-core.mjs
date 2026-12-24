@@ -18,7 +18,7 @@ import {desktopTerminal,mobileTerminal,nfcRead} from './terminal.mjs';
 import {unb64} from './relay.mjs';
 import {reviewView,signingReview,validSigningReview} from './signing-review.mjs';
 import {openSettings} from './settings.mjs';
-import {byId,el,button,group,section,grid,field,label,select,checkbox,multi,updateList,fileField,details,download,printDate,printDateTime,dialogLayout,notice,flagInputs,clearInputFlag} from './ui.mjs';
+import {byId,el,button,group,section,grid,field,label,select,checkbox,multi,updateList,fileField,details,download,printDate,printDateTime,dialogLayout,notice,flagInputs,clearInputFlag,animateTabs,showWhile,searchableList} from './ui.mjs';
 
 const form=byId('form'),dialog=byId('workDialog'),status=byId('status');
 const storageKey=configKey(location.pathname);
@@ -57,6 +57,36 @@ function modal(title,...children) {
 }
 let projectLinks={};
 let kkTarget=null, kkRunning=false, completion=null, pdfDirectory=null, skipElectronic=false;
+const bookingStages=new Map();
+let bookingResult='',stageInProgress='';
+function bookingStage(label,state='active'){
+ if(state==='active'){
+   if(stageInProgress&&stageInProgress!==label)bookingStages.set(stageInProgress,'done');
+   stageInProgress=label;
+ }else if(stageInProgress===label)stageInProgress='';
+ bookingStages.set(label,state);renderActions();
+}
+function clearBookingDisplay(){bookingStages.clear();stageInProgress=bookingResult='';}
+function stageList(){
+ const panel=el('div');panel.className='km-booking-progress';
+ const active=generating||kkRunning;
+ panel.setAttribute('aria-busy',String(active));
+ const summary=el('p',bookingResult||(active?'Buchung läuft':'Buchungsstand'));summary.setAttribute('role','status');
+ const list=el('ol');
+ const labels={active:'Läuft',done:'Abgeschlossen',open:'Offen',error:'Fehlgeschlagen'};
+ for(const [label,state] of bookingStages){
+   const item=el('li',labels[state]+' · '+label);item.dataset.state=state;list.append(item);
+ }
+ panel.append(summary);
+ if(active){const meter=el('progress');meter.setAttribute('aria-label','Verarbeitung läuft');panel.append(meter);}
+ panel.append(list);return panel;
+}
+const executionStage=step=>({
+ register:'Schließmedium registrieren',detach:'Bisheriges Medium entziehen',create:'Benutzer und Medium anlegen',
+ assign:'Schließmedium zuordnen',groups:'Zutrittsgruppen aktualisieren',verify:'KleverKey-Ergebnis kontrollieren',
+ approval:'Persönliche KleverKey-Freigabe prüfen',recover:'Buchungsjournal lesen'
+ })[step];
+
 const kkRegistration=new WeakMap();
 function assignProjectPerson(role,q){const p=tx.people[role];Object.assign(p,{name:q.name,firstName:q.firstName??'',lastName:q.lastName??'',arno:q.arno||'',employee:q.employee||'',departments:[...q.departments]});projectLinks[role]=q.id;tx.signers[role].name=q.name;}
 const stockProject=inventory({modal,profile:()=>profile,show,resume:resumeKleverKey,recreate:historicalPDF,signaturePanel:signatureJobsPanel,openProject:openProjectFile,busy:()=>kkRunning,onChange:()=>{if(tx&&!isMobile)render();},start:(mode,p)=>{if(!activeModes().some(([id])=>id===mode)||!abandon())return;reset(mode);assignProjectPerson('person',p);touch();render();dialog.close();}});
@@ -72,7 +102,7 @@ function addWarning(message,paths=[],messages={}) {
 }
 function touch(notice='') {
   externalDates.clear();externalReceipts.clear();
-  dirty=true;revision++;issued=null;completion=null;
+  dirty=true;revision++;issued=null;completion=null;clearBookingDisplay();
   if(terminal.busy()) terminal.cancel();
   let had=false;
   for(const canvas of canvases.values()) if(canvas.dataset.ink==='1'){clearSig(canvas);had=true;}
@@ -135,7 +165,7 @@ function permissionNotice(removed) {
   return 'Nicht passende Berechtigungen wurden entfernt: '+removed.join(', ')+'.';
 }
 function reset(mode,options={}) {
-  completion=null;skipElectronic=false;externalDates.clear();externalReceipts.clear();
+  completion=null;clearBookingDisplay();skipElectronic=false;externalDates.clear();externalReceipts.clear();
   kkTarget=null;
   if(terminal.busy())terminal.cancel();
   const previous=tx;
@@ -230,7 +260,7 @@ function applyCentral(value) {
   return true;
 }
 async function accountMenu(known) {
-  try{known??=await accountStatus();}
+  try{known??=await showWhile(byId('workspace-load'),'Kontostatus wird geladen …',accountStatus);}
   catch(error){
     if(!error.storageIssue&&error.message!=='Geschützter dauerhafter Serverspeicher fehlt. Lokales Arbeiten bleibt verfügbar.')throw error;
     openStorageSetup(error,status=>task(()=>accountMenu(status))(),()=>{if(setup)settings(true);});
@@ -394,7 +424,7 @@ async function openProjectFileAfterLogin(file,handle,loginPassword) {
 }
 async function connectKleverKey() {
  const selected=profile;
- await unlockWorkspace(selected);
+ await showWhile(byId('workspace-load'),'KleverKey-Benutzer, Medien und Gruppen werden geladen …',()=>unlockWorkspace(selected));
  if(selected!==profile)throw Error('Die Gliederung hat gewechselt.');
  render();
 }
@@ -407,7 +437,7 @@ async function openAfterLogin(account,takeLoginPassword) {
      if(handle&&await handle.queryPermission({mode:'read'})==='granted'){
        const file=await handle.getFile();
        if(current()&&!dirty&&!stockProject.workspace()&&!blockedProject)
-         await openProjectFileAfterLogin(file,handle,takeLoginPassword());
+         await showWhile(byId('workspace-load'),'Bestandsdatei wird geöffnet …',()=>openProjectFileAfterLogin(file,handle,takeLoginPassword()));
      }else messages.push('Bestandsdatei über „Arbeitsbereich öffnen“ auswählen oder freigeben.');
    }
  }catch(error){messages.push('Bestandsdatei: '+error.message+' Bitte „Arbeitsbereich öffnen“ wählen.');}
@@ -448,7 +478,7 @@ function openWorkspace(){
        file=await handle.getFile();
      }
      if(!file)throw Error('Bitte eine Bestandsdatei auswählen.');
-     if(await openProjectFile(file,handle,password.value)){blockedProject=false;dialog.close();render();}
+     if(await showWhile(message.parentElement,'Bestandsdatei wird gelesen …',()=>openProjectFile(file,handle,password.value))){blockedProject=false;dialog.close();render();}
    }catch(error){
      if(error.projectPasswordRequired)passwordLabel.hidden=false;
      message.textContent=error.message;
@@ -475,7 +505,7 @@ function renderTools() {
   const tools=el('div');tools.className='km-tools';
   const opened=stockProject.status()!=='Nicht geöffnet'||kkStatus(profile)!=='Gesperrt';
   tools.append(opened?button('Arbeitsbereich sperren',task(async()=>{if(kkRunning||generating||changingKleverKey)return;stockProject.closeWorkspace();blockedProject=blockedKleverKey=true;lockKleverKey();render();})):button('Arbeitsbereich öffnen',openWorkspace));
-  if(stockProject.workspace())tools.append(button('Projekt speichern',task(()=>stockProject.saveDirect())));
+  if(stockProject.workspace())tools.append(button('Projekt speichern',task(()=>showWhile(byId('workspace-load'),'Projekt wird gespeichert …',()=>stockProject.saveDirect()))));
   const apiOpen=kkStatus(profile)!=='Gesperrt';
   tools.append(apiOpen
     ?button('KleverKey sperren',()=>{if(!kkRunning&&!generating&&!changingKleverKey){blockedKleverKey=true;lockKleverKey();}})
@@ -488,14 +518,27 @@ function renderTools() {
     if(terminal.connected())await terminal.disconnect();else await terminal.connect();
   })));
   const update=byId('kmUpdate');
-  const status=el('div','Bestand: '+stockProject.status()+' · KleverKey: '+kkStatus(profile));status.className='km-workspace-status';status.setAttribute('role','status');
-  if(stockProject.workspace()){const saveState=el('span',stockProject.dirty()?' · Ungespeicherte Änderungen':' · Gespeichert');saveState.className=stockProject.dirty()?'km-save-dirty':'km-save-ok';status.append(saveState);}
-  const productive=checkbox('KleverKey-Produktivmodus',kkMode(profile)==='production',enabled=>void task(()=>setProductive(enabled))());
+  const status=el('div');status.className='km-workspace-status';status.setAttribute('role','status');
+  const chip=(text,kind='idle')=>{const node=el('span',text);node.className='km-status-chip';node.dataset.kind=kind;status.append(node);};
+  chip(operatorState()?'Angemeldet':'Nicht angemeldet',operatorState()?'good':'idle');
+  chip('Bestand: '+stockProject.status(),stockProject.workspace()?'good':'idle');
+  chip('KleverKey: '+kkStatus(profile),kkMode(profile)==='production'?'critical':apiOpen?'good':'idle');
+  if(stockProject.workspace())chip(stockProject.dirty()?'Ungespeicherte Änderungen':'Gespeichert',stockProject.dirty()?'attention':'good');
+  const openCount=[...(stockProject.workspace()?.signatureJobs??[]),...portableJobs].filter(job=>['creating','pending'].includes(job.status)).length;
+  if(openCount)chip('Offene Unterschriften: '+openCount,'attention');
+  if(kkRunning||generating)chip('Laufende Buchung','attention');
+  else if([...bookingStages.values()].some(state=>state==='error'||state==='open'))chip(bookingResult||'Buchungsstand prüfen','attention');
+  const production=kkMode(profile)==='production';
+  const previousMode=byId('toolbar').querySelector('[data-production]')?.dataset.production;
+  const productive=checkbox('KleverKey-Produktivmodus',production,enabled=>void task(()=>setProductive(enabled))());
+  productive.dataset.production=String(production);
   productive.classList.add('km-series');
   productive.querySelector('input').disabled=!apiOpen||!['admin','manager'].includes(operatorState()?.role)||kkRunning||generating||changingKleverKey;
   const switches=el('div');switches.className='km-workspace-switches';switches.append(seriesSwitch,productive);
-  if(!apiOpen)status.append(' · Testmodus');
+  if(!apiOpen)chip('Testmodus');
   byId('toolbar').replaceChildren(tools,status,switches,...(mobile?[terminalState]:[]),...(update?[update]:[]));
+  if(previousMode!==undefined&&previousMode!==String(production)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    productive.querySelector('.km-toggle-track').animate?.([{scale:'1.1 .87'},{scale:'1'}],{duration:165,easing:'ease-out'});
 }
 terminal.observe(connected=>{
   const node=[...byId('toolbar').querySelectorAll('button')].find(b=>/^(Mobil-Terminal koppeln|Terminal trennen)$/.test(b.textContent));
@@ -509,11 +552,17 @@ function help() {
 }
 function renderActions() {
   const holder=byId('actions');
-  const finish=button('Buchen und speichern',task(()=>finalize()),false);
+  const busy=generating||kkRunning;
+  const finish=button(busy?(stageInProgress||'Buchung läuft …'):/^(Erfolgreich|PDF erfolgreich)/.test(bookingResult)?bookingResult:'Buchen und speichern',task(()=>finalize()),false);
+  if(!busy&&/^(Erfolgreich|PDF erfolgreich)/.test(bookingResult)){
+    finish.classList.add('km-booking-success');
+    const tick=el('span');tick.className='km-tick';tick.setAttribute('aria-hidden','true');finish.prepend(tick);
+  }
   finish.disabled=generating||kkRunning||!!issued;
   holder.replaceChildren(finish,button('Neuer Vorgang',()=>{
     if(!generating&&!kkRunning&&abandon())reset(tx.mode);
   }));
+  if(bookingStages.size)holder.append(stageList());
   if(completion?.pdfError&&!issued)holder.append(button('PDF herunterladen und fortsetzen',task(()=>finalize(true))));
   if(issued)holder.append(button('PDF-Vorschau',()=>showPDFPreview(issued)),button('PDF teilen / E-Mail',()=>offerPDF(issued,'share')));
   if(series&&issued)holder.append(button('Nächste Person',()=>{
@@ -550,6 +599,7 @@ function render() {
   renderTools();
   if(!issued&&!generating&&!skipElectronic&&kkMode(profile)==='production'&&![...canvases.values()].some(canvas=>canvas.dataset.ink==='1'))for(const item of tx.items)kkDefaults(item);
   const nav=byId('modes');
+  animateTabs(nav);
   nav.replaceChildren(...activeModes().map(([mode,action])=>{
     const b=button(action.name,()=>{if(mode!==tx.mode&&abandon())reset(mode);},mode!==tx.mode);
     b.setAttribute('aria-pressed',mode===tx.mode);
@@ -1343,14 +1393,27 @@ async function resumeKleverKey(id,automatic=false) {
     if(!password)throw Error('Betreiberpasswort zur Buchungsfreigabe eingeben.');
     return password;
   };
-  kkRunning=true;renderTools();
+  kkRunning=true;renderTools();renderActions();
   try {
-    const next=await runKleverKey(profile,booking,async value=>{stockProject.updateBooking(workspace,id,value);await stockProject.persist();},stockProject.isLost,()=>stockProject.workspace()===workspace&&profile===currentProfile,attest);
+    const next=await runKleverKey(profile,booking,async value=>{stockProject.updateBooking(workspace,id,value);await stockProject.persist();},stockProject.isLost,()=>stockProject.workspace()===workspace&&profile===currentProfile,attest,step=>{const label=executionStage(step);if(label)bookingStage(label);});
     if(workspace!==stockProject.workspace())return;
     if(dialog.open)stockProject.open();
+    if(next.status==='success'){
+      if(!automatic)bookingResult='KleverKey-Buchung fortgesetzt und bestätigt';
+      if(stageInProgress)bookingStage(stageInProgress,'done');
+      bookingStage('KleverKey-Ergebnis im Projekt gespeichert','done');
+    }else{
+      if(stageInProgress)bookingStage(stageInProgress,next.status==='failed'?'error':'open');
+      bookingResult='KleverKey · '+statuses[next.status];
+    }
     renderActions();
     show('KleverKey · '+statuses[next.status]+(next.message?' · '+next.message:'')+
       (next.synchronization?' · '+next.synchronization:'')+' · Ergebnis in der Bestandsdatei gespeichert.',!bookingClosed(next));
+    return next;
+  }catch(error){
+    if(stageInProgress)bookingStage(stageInProgress,'error');
+    bookingResult='Lokaler Stand gespeichert · KleverKey noch offen';
+    throw error;
   }finally{kkRunning=false;renderTools();renderActions();}
 }
 function offerPDF(result,action) {
@@ -1380,6 +1443,7 @@ async function electronicPlan() {
     return false;
   }
   if(!stockProject.workspace())throw Error('Bitte für die elektronische Buchung eine Bestandsdatei öffnen.');
+  bookingStage('KleverKey-Buchung vorbereiten');
   const result=await preflight(profile,tx,kkOptions());
   if(result.candidates){
     const person=tx.people.person.name;
@@ -1403,7 +1467,7 @@ async function electronicPlan() {
 
 async function finalize(downloadFallback=false) {
   if(generating||kkRunning||issued)return;
-  generating=true;
+  generating=true;bookingResult='';
   const owner=stockProject.workspace(),currentProfile=profile;
   const before=revision;
   const freeze=[form,byId('modes'),byId('toolbar')];
@@ -1412,24 +1476,32 @@ async function finalize(downloadFallback=false) {
   try {
     let current=completion?.rev===before?completion:null;
     if(!current){
+      bookingStage('Vorgang und Unterschriften prüfen');
       const {errors,fields,fieldMessages}=validateTransaction(tx,profile,new Set([...canvases].filter(([,canvas])=>canvas.dataset.ink==='1').map(([role])=>role)),true,documentPermission);
-      if(errors.length){addWarning(errors.join('\n'),fields,fieldMessages);return;}
+      if(errors.length){bookingStage('Vorgang und Unterschriften prüfen','error');addWarning(errors.join('\n'),fields,fieldMessages);return;}
+      bookingStage('Vorgang und Unterschriften prüfen','done');
     }
     const writable=owner&&!current?.projectSaved?await stockProject.ensureWrite():false;
     if(!current){
       const intent=await electronicPlan();
       if(intent===false||before!==revision)return;
+      bookingStage('PDF erstellen');
       const result=await createPDF();
       if(!result||before!==revision||owner!==stockProject.workspace())return;
+      bookingStage('PDF erstellen','done');
       if(owner&&!await stockProject.checkBooking(result.record,projectLinks.person,projectLinks.giver,intent?.next?.assigned?intent.next.serial:undefined))return;
       current=completion={rev:before,result,intent,owner};
     }
     if(current.owner!==owner||currentProfile!==profile)throw Error('Bitte die ursprüngliche Bestandsdatei erneut öffnen.');
     if(!current.pdf){
-      try {current.pdf=await savePDFFile(downloadFallback?null:pdfDirectory,current.result);current.pdfError=false;}
+      bookingStage('PDF bereitstellen');
+      try {current.pdf=await savePDFFile(downloadFallback?null:pdfDirectory,current.result);current.pdfError=false;
+        bookingStage('PDF bereitstellen','done');
+        bookingStages.delete('PDF bereitstellen');bookingStage(current.pdf.fallback?'PDF zum Download bereitgestellt':'PDF gespeichert','done');}
       catch(error){current.pdfError=true;throw Error('PDF-Speicherung fehlgeschlagen: '+error.message+' Die Buchung steht noch aus.');}
     }
     if(owner&&!current.projectSaved){
+      bookingStage('Projekt aktualisieren und speichern');
       const direct=writable;
       if(!direct&&current.intent)throw Error('Für die elektronische Buchung ist direkter Schreibzugriff auf die Bestandsdatei erforderlich. Das PDF wurde bereits bereitgestellt.');
       if(!current.booked){
@@ -1446,12 +1518,12 @@ async function finalize(downloadFallback=false) {
       if(direct)await stockProject.persist();
       else {
         await stockProject.saveDirect(()=>{
-          current.projectSaved=true;
+          current.projectSaved=true;bookingStage('Projekt aktualisieren und speichern','done');
           if(revision===before)void task(()=>finalize())();
         });
         return;
       }
-      current.projectSaved=true;
+      current.projectSaved=true;bookingStage('Projekt aktualisieren und speichern','done');
     }
     issued=current.result;
     if(portableJobs.some(job=>!job.historical&&job.draft.id===current.result.record.id)){
@@ -1460,9 +1532,17 @@ async function finalize(downloadFallback=false) {
     }
     dirty=false;
     render();
-    show(current.pdf.fallback?'Vorgang abgeschlossen. PDF als Download bereitgestellt.':'Vorgang abgeschlossen. PDF gespeichert: '+current.pdf.name);
-    if(current.intent)await resumeKleverKey(issued.record.id,true);
+    const result=current.intent?await resumeKleverKey(issued.record.id,true):null;
+    if(!current.intent||result?.status==='success'){
+      bookingResult=current.pdf.fallback?'Vorgang abgeschlossen · PDF zum Download bereitgestellt':owner?'Erfolgreich gebucht und gespeichert':'PDF erfolgreich gespeichert';
+      if(!current.intent)show(current.pdf.fallback?'Vorgang abgeschlossen. PDF als Download bereitgestellt.':'Vorgang abgeschlossen. PDF gespeichert: '+current.pdf.name);
+    }else if(!bookingResult)bookingResult='Lokaler Stand gespeichert · KleverKey noch offen';
+  }catch(error){
+    if(stageInProgress)bookingStage(stageInProgress,'error');
+    if(!bookingResult)bookingResult='Vorgang nicht vollständig abgeschlossen';
+    throw error;
   } finally {
+    if(stageInProgress)bookingStage(stageInProgress,'open');
     generating=false;renderTools();
     for(const node of freeze)node.inert=false;
     renderActions();
@@ -1599,7 +1679,7 @@ async function showHistoricalDraft(draft,row=null) {
       flagInputs([workflow.querySelector('[data-signature-missing]')]);
       return;
     }
-    try {await saveHistoricalPDF(draft,fallback);}
+    try {await showWhile(actions,'Nachtrags-PDF wird erstellt und abgelegt …',()=>saveHistoricalPDF(draft,fallback));}
     catch(error){retry.hidden=false;throw error;}
     dialog.close();
   });
@@ -1821,7 +1901,7 @@ function signaturePasswordDialog(unlock){
     }),false));
 }
 async function openPortableOrders(){
-  try{await loadPortableOrders(true);}
+  try{await showWhile(byId('workspace-load'),'Unterschriftsaufträge werden geladen …',()=>loadPortableOrders(true));}
   catch(error){if(error.vaultLocked){signaturePasswordDialog(true);return;}throw error;}
   const owner=stockProject.workspace();
   const labels={creating:'Erstellung ausstehend',pending:'Ausstehend',signed:'Unterschrieben',expired:'Abgelaufen',revoked:'Widerrufen'};
@@ -1858,7 +1938,7 @@ async function openPortableOrders(){
   });
   const unlinked=portableDrafts.filter(draft=>!portableJobs.some(job=>job.historicalDraftId===draft.id))
     .map(draft=>section('Nachtrag · '+(draft.record.id||'ohne Nummer'),button('Nachtrag öffnen',task(()=>showHistoricalDraft(draft)))));
-  modal('Offene Unterschriften',actions,...(jobs.length||unlinked.length?[...jobs,...unlinked]:[el('p','Keine unabhängigen Aufträge gespeichert.')]),
+  modal('Offene Unterschriften',actions,jobs.length||unlinked.length?searchableList('Unterschriftsaufträge suchen',[...jobs,...unlinked]):el('p','Keine unabhängigen Aufträge gespeichert.'),
     ...(owner?.signatureJobs?.length?[signatureJobsPanel()]:[]));
 }
 const activeStatus=job=>['creating','pending'].includes(job.status);
@@ -2058,12 +2138,12 @@ async function restoreSignatureDraft(job) {
 }
 
 function signatureJobsPanel() {
-  const container=section('Offene Unterschriften');
+  const container=section('Offene Unterschriften'),entries=[];
   const jobs=stockProject.workspace()?.signatureJobs??[];
   if(!jobs.length&&!historicalDrafts().length)container.append(el('p','Keine Unterschriftsaufträge gespeichert.'));
   else container.append(button('Aktualisierte Projektdatei herunterladen',task(()=>offerSignatureProjectDownload())));
   for(const draft of historicalDrafts()){
-    container.append(section('Nachträgliches Übergabeprotokoll · '+(draft.record.id||'ohne Nummer'),
+    entries.push(section('Nachträgliches Übergabeprotokoll · '+(draft.record.id||'ohne Nummer'),
       el('p',draft.pdfName?'PDF gespeichert: '+draft.pdfName:Object.keys(draft.signatures).length+' von '+draft.roles.length+' Unterschriften'),
       button('Nachtrag öffnen',task(()=>showHistoricalDraft(draft)))));
   }
@@ -2092,8 +2172,9 @@ function signatureJobsPanel() {
     })));
     if(job.status==='signed'&&related&&!related.pdfName&&allHistoricalSigned(related))
       node.append(button('PDF-Ablage erneut versuchen',refresh(job,'status')));
-    container.append(node);
+    node.dataset.search=[node.textContent,job.draft.people?.person?.name].filter(Boolean).join(' ');entries.push(node);
   }
+  if(entries.length)container.append(searchableList('Projektaufträge suchen',entries));
   return container;
 }
 function openMail({title,text}) {

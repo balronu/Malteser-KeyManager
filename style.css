@@ -10,7 +10,7 @@
 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
-body { margin: 0; background: #efedef; color: var(--ink); font: 15px/1.45 Arial, sans-serif }
+body { margin: 0; background: #efedef; color: var(--ink); font: 15px/1.45 Arial, "Liberation Sans", system-ui, sans-serif }
 main { width: min(100%, 980px); margin: 16px auto; padding: 22px; background: #fff }
 h1, h2, h3, p { margin: 0 }
 h1 { font-size: clamp(20px, 3vw, 27px); line-height: 1.16 }
@@ -62,7 +62,7 @@ button:disabled, button.secondary:disabled, button[aria-pressed="true"]:disabled
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 119px), 1fr));
   gap: 6px; margin: 12px 0;
 }
-#modes button { padding-inline: 5px; font-size: 13px }
+#modes button { padding-inline: 6px; font-size: 13px }
 .km-toolbar {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
   margin-bottom: 12px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius);
@@ -346,3 +346,64 @@ dialog.compact-save .dialog-foot { flex:none; }
 
 .km-workspace-switches { display: flex; flex-wrap: wrap; column-gap: 12px; }
 .km-toolbar .km-workspace-switches .km-series { white-space: normal; }
+
+/* Shared interaction styles. The native controls keep their semantics and focus. */
+label.km-toggle { position: relative; gap: 9px; min-height: 40px }
+.km-toggle input[type=checkbox] { position: absolute; inline-size: 34px; block-size: 24px; opacity: 0 }
+.km-toggle-track {
+  flex: 0 0 34px; block-size: 20px; border-radius: 20px;
+  background: #e0dce0; border: 1px solid #7a7076; position: relative; pointer-events: none;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.km-toggle-track::before {
+  content: ''; position: absolute; inset: 2px auto 2px 2px; inline-size: 14px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #31242b54;
+  transition: transform 165ms cubic-bezier(.2,.8,.25,1.18);
+}
+.km-toggle input:checked + span { background: var(--red); border-color: var(--red) }
+.km-toggle input:checked + span::before { transform: translateX(14px) }
+.km-toggle:active input:not(:disabled) + span::before { scale: 1.14 .88 }
+.km-toggle input:focus-visible + span { outline: 2px solid #1d5e92; outline-offset: 3px }
+.km-toggle input:disabled + span { opacity: .48 }
+#modes, .settings-tabs, .inv-nav, .km-admin-tabs { position: relative; isolation: isolate }
+.km-tab-pill { position: absolute; z-index: -1; transform-origin: left center; pointer-events: none; background: #f0cbd2; border-radius: var(--radius) }
+button.km-gliding { background: transparent !important; color: var(--ink) !important; transition: none }
+dialog[open] { transform-origin: var(--origin-x, 50%) var(--origin-y, 45%); animation: km-dialog-in 160ms ease-out }
+@keyframes km-dialog-in { from { opacity: 0; transform: translateY(5px) scale(.985) } }
+@media (max-width: 550px) { dialog[open] { animation-name: km-dialog-mobile } }
+@keyframes km-dialog-mobile { from { opacity: 0; transform: translateY(8px) } }
+.km-search { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-block: 8px 12px }
+.km-search label { flex: 1 1 170px }
+.km-search button { min-height: 40px }
+.km-hold { touch-action: none; user-select: none; -webkit-touch-callout: none }
+.km-skeleton { color: var(--muted); font-size: .9rem; margin-block: 8px; min-width: 0 }
+.km-skeleton i { display: block; block-size: 9px; inline-size: min(100%, 22rem); margin-block: 6px; border-radius: 8px; background: #e9e3e7; animation: km-load 700ms ease-out 2 alternate }
+@keyframes km-load { to { background: #f7f3f5 } }
+.km-workspace-status { display: flex; flex-wrap: wrap; gap: 5px 8px; align-items: center }
+.km-status-chip { padding: 3px 8px; border-radius: 10px; background: #ece9ec; color: #4a4148 }
+.km-status-chip[data-kind=good] { background: #e7f2eb; color: #185936 }
+.km-status-chip[data-kind=attention] { background: #fff0dd; color: #764300 }
+.km-status-chip[data-kind=critical] { background: #f8e6e9; color: #88132c }
+.km-booking-progress { flex: 1 0 100%; padding: 9px 12px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius) }
+.km-booking-progress ol { margin: 4px 0; padding-inline-start: 22px }
+.km-booking-progress li { margin-block: 4px }
+.km-booking-progress progress { display: block; width: min(100%, 24rem); height: 8px; margin-block: 8px }
+.km-booking-success { background: #e4f2e9 !important; color: #175737 !important; border-color: #599470 !important }
+.km-booking-success .km-tick { display: inline-block; width: 7px; height: 12px; margin-inline-end: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); animation: km-tick 170ms ease-out }
+@keyframes km-tick { from { transform: rotate(45deg) scale(.8); opacity: .4 } }
+@media (prefers-reduced-motion: reduce) {
+  .km-toggle-track, .km-toggle-track::before { transition: none }
+  .km-toggle:active input:not(:disabled) + span::before { scale: none }
+  dialog[open], .km-skeleton i, .km-booking-success .km-tick { animation: none }
+}
+
+@media (min-width: 700px) {
+  #workspace { border: 1px solid #e8e1e6; border-radius: 14px; box-shadow: 0 6px 26px rgb(46 22 31 / 7%) }
+}
+.km-booking-progress li[data-state=done] { color: #185936 }
+.km-booking-progress li[data-state=open] { color: #764300 }
+.km-booking-progress li[data-state=error] { color: #88132c }
+@media (min-width: 700px) {
+  #modes { display: flex; flex-wrap: wrap }
+  #modes button { flex: 1 0 auto; padding-inline: 12px }
+}

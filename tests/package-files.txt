@@ -50,4 +50,4 @@ server-store.php
 server-settings.php
 js/server-account.mjs
 INSTALLATION.md
-SERVERADMIN_5.0.3.md
+SERVERADMIN.md

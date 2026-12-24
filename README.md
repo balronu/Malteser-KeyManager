@@ -6,22 +6,24 @@ Im Rahmen der Schließanlagenumstellung bei den Maltesern in Saarbrücken entsta
 
 ## Download – aktuelle Stable-Version
 
-**Version 5.0.4 Stable.** Die neueste Stable-Version und alle zugehörigen Dateien sind dauerhaft über die [aktuelle Veröffentlichung](https://github.com/balronu/Malteser-KeyManager/releases/latest) erreichbar.
+**Version 5.0.5 Stable.** Die neueste Stable-Version und alle zugehörigen Dateien sind dauerhaft über die [aktuelle Veröffentlichung](https://github.com/balronu/Malteser-KeyManager/releases/latest) erreichbar.
 
 | Datei | Download |
 | --- | --- |
-| Vollständiges Installationspaket inklusive Quellcode | [Malteser_KeyManager_5.0.4_Stable_Arbeitsbereich.zip](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.4/Malteser_KeyManager_5.0.4_Stable_Arbeitsbereich.zip) |
-| Gesamthandbuch – Installation & Migration (inkl. KeyHelp), Bedienung, Administration & Sicherheit | [PDF](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.4/Malteser_KeyManager_5.0.4_Handbuch_Arbeitsbereich.pdf) · [Text](docs/5.0.4/HANDBUCH.md) |
-| SHA-256-Prüfsummen | [SHA256SUMS_Arbeitsbereich.txt](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.4/SHA256SUMS_Arbeitsbereich.txt) |
+| Vollständiges Installationspaket inklusive Quellcode | [Malteser_KeyManager_5.0.5_Stable.zip](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.5/Malteser_KeyManager_5.0.5_Stable.zip) |
+| Gesamthandbuch – Installation & Migration (inkl. KeyHelp), Bedienung, Administration & Sicherheit | [PDF](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.5/Malteser_KeyManager_5.0.5_Handbuch.pdf) · [Text](docs/5.0.5/HANDBUCH.md) |
+| SHA-256-Prüfsummen | [SHA256SUMS.txt](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.5/SHA256SUMS.txt) |
 
-[Prüfbericht zum Arbeitsbereich-Update](PRUEFBERICHT_5.0.4_Arbeitsbereich.md) · [Aktuelles Release](https://github.com/balronu/Malteser-KeyManager/releases/latest)
+[Prüfbericht](PRUEFBERICHT_5.0.5.md) · [Aktuelles Release](https://github.com/balronu/Malteser-KeyManager/releases/latest)
+
+5.0.5 verbessert die Bedienung mit animierten Registern und Schaltern, durchsuchbaren Listen, Haltebestätigungen mit Tastaturalternative und Fortschrittsanzeigen für tatsächliche Buchungsschritte.
 
 ## Installation
 
 1. Die aktuelle Release-Seite öffnen, unter „Assets“ das ausdrücklich benannte KeyManager-Installations-ZIP herunterladen und vollständig entpacken.
 2. Alle enthaltenen Dateien und Ordner auf einen geeigneten HTTPS-Webserver übertragen. Die `index.html` muss direkt im Installationsordner liegen.
 3. Für Serverbetrieb HTTPS und PHP ab 8.1 mit Sitzungsunterstützung und OpenSSL bereitstellen; für KleverKey zusätzlich PHP-cURL. Der Einrichtungsassistent sucht einen dauerhaften privaten Speicher außerhalb aller Webverzeichnisse.
-4. Anwendung öffnen, **Server einrichten** bzw. **Anmelden** wählen. Die einmalige Freigabedatei gemäß [Gesamthandbuch, Teil A](docs/5.0.4/HANDBUCH.md) hochladen, Administrator anlegen, Einstellungen übernehmen. Bei ausschließlich lokaler Verwaltung ist kein Serverkonto erforderlich.
+4. Anwendung öffnen, **Server einrichten** bzw. **Anmelden** wählen. Die einmalige Freigabedatei gemäß [Gesamthandbuch, Teil A](docs/5.0.5/HANDBUCH.md) hochladen, Administrator anlegen, Einstellungen übernehmen. Bei ausschließlich lokaler Verwaltung ist kein Serverkonto erforderlich.
 5. Persönlich anmelden und den angezeigten Arbeitsbereich prüfen. Den Produktivmodus bei Bedarf im Hauptfenster aktivieren.
 
 **Wichtig:** Das automatisch von GitHub erzeugte „Source code (zip)“-Archiv ist nicht das Installationspaket. Bitte das ausdrücklich benannte ZIP verwenden.

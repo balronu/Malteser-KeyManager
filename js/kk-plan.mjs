@@ -163,7 +163,7 @@ const sync = value => value === true ? 'Synchronisation bestätigt' : value === 
 class ReviewError extends Error {}
 function requireState(condition, message) { if (!condition) throw new ReviewError(message); }
 
-export async function executeBooking(booking, {read,write,save,allowed,lost}) {
+export async function executeBooking(booking, {read,write,save,allowed,lost,onStage=()=>{}}) {
   const intent = booking.intent;
   if (intent?.version !== 1 || intent.mode !== 'production' || !allowed(intent) || bookingClosed(booking)) return booking;
   const progress = {...booking.progress};
@@ -239,6 +239,7 @@ export async function executeBooking(booking, {read,write,save,allowed,lost}) {
       throw new ReviewError('Die Anlage war nicht eindeutig überprüfbar. Vor einer erneuten Anlage muss der Betreiber den Zustand in KleverKey klären.');
     }
     if (!allowed(intent)) throw new ReviewError('Arbeitsbereich gesperrt oder Produktivmodus beendet.');
+    onStage(key.startsWith('group-')?'groups':key);
     progress[key] = 'attempted';
     await update('running');
     try {
@@ -278,6 +279,7 @@ export async function executeBooking(booking, {read,write,save,allowed,lost}) {
       await step('group-'+id,s=>s.membership.includes(id)===member,
         s=>({action:'group',groupId:id,userId:s.uid,member}));
     }
+    onStage('verify');
     const final = await load();
     if(intent.next)requireState(final.uid !== null && final.incoming?.user?.id === final.uid,'Die Zuordnung des neuen Mediums ist nicht bestätigt.');
     const manualGroups = !equal(final.membership,intent.desired);
