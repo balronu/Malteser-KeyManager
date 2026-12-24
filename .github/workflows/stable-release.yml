@@ -1,0 +1,79 @@
+name: Signiertes Stable-Release
+on:
+  workflow_dispatch:
+    inputs:
+      handbuch_run:
+        description: Workflow-Lauf mit geprüftem Handbuch- und Prüfbericht-Artefakt
+        required: true
+      tag:
+        description: Vorhandener Stable-Tag (zum Beispiel v5.1.0)
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  signed:
+    if: github.ref == format('refs/tags/{0}', inputs.tag)
+    runs-on: ubuntu-24.04
+    environment: stable-signing
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Stable-Tag prüfen
+        env:
+          TAG: ${{ inputs.tag }}
+          RUN: ${{ inputs.handbuch_run }}
+        run: |
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]{0,3})(\.(0|[1-9][0-9]{0,3})){2}$ ]]
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+      - name: Dokumente des geprüften Stands übernehmen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.handbuch_run }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          version="$(python3 -c 'import json; print(json.load(open("version.json"))["version"])')"
+          test "v$version" = "$TAG"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq .head_sha)" = "$(git rev-parse HEAD)"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq .conclusion)" = success
+          gh run download "$RUN" --name "release-docs-$version" --dir release
+          test -s "release/Malteser_KeyManager_${version}_Handbuch.pdf"
+          test -s "release/PRUEFBERICHT_${version}.md"
+          test "$(head -c 5 "release/Malteser_KeyManager_${version}_Handbuch.pdf")" = '%PDF-'
+      - name: Paket signieren und reproduzierbar bauen
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          set -eu
+          umask 077
+          key="$(mktemp "$RUNNER_TEMP/keymanager-release.XXXXXX")"
+          trap 'rm -f -- "$key"' EXIT
+          test -n "$RELEASE_SIGNING_KEY"
+          printf '%s\n' "$RELEASE_SIGNING_KEY" > "$key"
+          unset RELEASE_SIGNING_KEY
+          python3 tests/signed-release.py release --key "$key"
+          python3 tests/signed-release.py "$RUNNER_TEMP/repeat" --key "$key"
+          for file in release/*_Stable.zip release/*_UpdateManifest.json release/*_UpdateManifest.sig; do cmp "$file" "$RUNNER_TEMP/repeat/$(basename "$file")"; done
+          unzip -tq release/*_Stable.zip
+          cd release
+          sha256sum *_Stable.zip *_Handbuch.pdf *_UpdateManifest.json *_UpdateManifest.sig PRUEFBERICHT_*.md > SHA256SUMS.txt
+      - name: GitHub Stable veröffentlichen und Downloads prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          version="${TAG#v}"
+          gh release create "$TAG" --verify-tag --latest --title "Malteser KeyManager $version Stable" \
+            --notes-file "release/PRUEFBERICHT_${version}.md" \
+            "release/Malteser_KeyManager_${version}_Stable.zip" "release/Malteser_KeyManager_${version}_Handbuch.pdf" \
+            "release/Malteser_KeyManager_${version}_UpdateManifest.json" "release/Malteser_KeyManager_${version}_UpdateManifest.sig" \
+            "release/PRUEFBERICHT_${version}.md" release/SHA256SUMS.txt
+          gh release download "$TAG" --dir verified
+          cmp release/SHA256SUMS.txt verified/SHA256SUMS.txt
+          cd verified
+          sha256sum -c SHA256SUMS.txt
