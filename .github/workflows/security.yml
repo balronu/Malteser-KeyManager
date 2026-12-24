@@ -1,0 +1,58 @@
+name: Sicherheitsprüfungen
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.20.0'
+      - run: sudo apt-get update && sudo apt-get install -y php-cli poppler-utils openssl glib-networking
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: |
+          python3 -O tests/package.py /tmp/keymanager.zip
+          python3 -O tests/package.py /tmp/keymanager-repeat.zip
+          cmp /tmp/keymanager.zip /tmp/keymanager-repeat.zip
+          python3 tests/package-security.py /tmp/keymanager.zip
+          unzip -q /tmp/keymanager.zip -d /tmp/keymanager-install
+          curl --fail --location --silent --show-error https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.5/Malteser_KeyManager_5.0.5_Stable.zip -o /tmp/prior.zip
+          echo '4d1094af7961c108503e31382ab6cefde572c6b72c1d11b69566d3436f02d14c  /tmp/prior.zip' | sha256sum -c
+          unzip -q /tmp/prior.zip -d /tmp/keymanager-prior
+      - run: |
+          if [ "$KM_ENGINE" = chromium ]; then
+            sh tests/run.sh
+          else
+            sh tests/run.sh --test-name-pattern='Shared-Hosting richtet|Shared-Hosting verweigert|Serverkonten|PHP-Buchungsfreigabe|Zentrale Einstellungen|PHP-|PWA|Oberfläche 5.0.6|Safari|Mobil-Terminal|Unabhängige Unterschriftsaufträge|Historische Unterschrift aus|Pflichtfehler|Verschlüsselung|QR-Decoder|QR trennt|Importierte QR-Gruppen'
+          fi
+        env:
+          KM_ENGINE: ${{ matrix.browser }}
+          KM_INSTALLATION: /tmp/keymanager-install
+          KM_PRIOR_INSTALLATION: /tmp/keymanager-prior
+          KM_PRIOR_VERSION: "5.0.5"
+          KM_PRIOR_CACHE: "5.0.5"
+  dependencies:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.20.0'
+      - run: npm audit --audit-level=moderate
+      - run: python3 tests/scan-vendor.py
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
