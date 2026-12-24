@@ -1,7 +1,7 @@
 const SCOPE=self.registration.scope;
 const CACHE_PREFIX='malteser-mobil-terminal:'+SCOPE+':';
 const LEGACY_PREFIX='malteser-mobil-terminal-beta5:'+SCOPE+':';
-const CACHE=CACHE_PREFIX+'5.0.6';
+const CACHE=CACHE_PREFIX+'5.1.0';
 const ASSETS=[
   './index.html','./manifest.webmanifest','./main.mjs',
   '../style.css','../malteser-logo.jpg','../icon-192.png','../icon-512.png','../schluessel-icon.png',
@@ -13,7 +13,7 @@ const INTEGRITY={
   "./index.html": "sha256-lkKrtlqyUa3a/zHHiaGC21zCBgroEqdZuZCIed7tK4k=",
   "./manifest.webmanifest": "sha256-9S9VAIPT8KnKq5vy08qGL3SCHKs8mvcXFiBhUFKy9qM=",
   "./main.mjs": "sha256-hohdBFhvdiA2VUviWzqsRPkazW6uC/SSSNzxQmX6FR0=",
-  "../style.css": "sha256-UJqWUwdBidEsXBKECJA9hnMydTXkLAedrI3JS/+fh+g=",
+  "../style.css": "sha256-0nRI1D7HijSNCFxK0hnpB/jXu6OL7Y2MfQh/bKbEiTU=",
   "../malteser-logo.jpg": "sha256-MNjnZPHyo7iLxvFs69hAJSnJxl59ODgmU6r2ENxbIJU=",
   "../icon-192.png": "sha256-3e955VVMoftbTnyn9VelrhJxnLZPlQWXniTOCb3NSSM=",
   "../icon-512.png": "sha256-OxryCM600ip0qm2ZkdAh51HqC3nJ6J8epONkrU7fmRA=",
@@ -23,7 +23,7 @@ const INTEGRITY={
   "../js/capture.mjs": "sha256-rY6lYacdTLrRNGXTFpx9fhQuXon4NRX80QdsUsHvcCs=",
   "../js/server-account.mjs": "sha256-JS2fRz73wrjEPfoTZFUpp+YKf+y9Jajw9cVrN5zD5Go=",
   "../js/relay.mjs": "sha256-OW6AIxXaO3p85W5eD1oJ/21G1EZqTFA7dg1c7y8MvWw=",
-  "../js/model-core.mjs": "sha256-uh7CLoJOsieVhAMIgQJPzsa8g6GrhonO2xeoI+R42ZY=",
+  "../js/model-core.mjs": "sha256-JabPDsZPgh0OSMa7Nq7Ao7rsuda0iGgB3u1HvPMFnKo=",
   "../js/idle-policy.mjs": "sha256-7wj4qipqjB4ehJtAui/LBuzUR0X5TBhiuFyR3XHuRHc=",
   "../js/formats.mjs": "sha256-amcc+Ivd9FUZI2cOoEzDqIbwOYZ/GphZ4U0E1i1wgjU=",
   "../js/pdf-attachment.mjs": "sha256-PggjLYJMK7PbiDMChn7uBBQeecWlYsW8+XpP/deFFpM=",

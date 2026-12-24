@@ -409,3 +409,9 @@ dialog[open] { transform-origin: var(--origin-x, 50%) var(--origin-y, 45%); anim
   #modes { display: flex; flex-wrap: wrap }
   #modes button { flex: 1 0 auto; padding-inline: 12px }
 }
+
+.km-update-panel { min-width: 0 }
+.km-update-panel > progress { width: min(100%, 22rem) }
+.km-update-panel .km-update-changes p { white-space: pre-wrap; overflow-wrap: anywhere }
+.km-update-drop { display: block; padding: 12px; margin-block: 10px; border: 1px dashed var(--line); border-radius: var(--radius) }
+.km-update-notice { margin-block: 8px; padding: 8px; border-radius: var(--radius); background: var(--surface) }

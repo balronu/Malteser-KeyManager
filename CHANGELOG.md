@@ -1,5 +1,11 @@
 # Änderungsübersicht
 
+## 5.1.0 – Integrierte Updateverwaltung
+
+- Administratoren können Stable-ZIPs aus GitHub laden oder hochladen. Paketsignatur und Dateien werden vor Installation geprüft.
+- Die Updateverwaltung bietet geschützte Sicherungen, Wiederherstellung und Informationen zum Hosting.
+- Die bestehende Installation lässt sich durch vollständiges Hochladen des Anwendungsordners auf 5.1.0 aktualisieren.
+
 ## 5.0.6 Stable – Anmeldekorrektur und mobile Darstellung
 
 - Browser- und PHP-Version können beim Aktualisieren auseinanderliegen. Der KeyManager erkennt die beiden geprüften Anfrageprotokolle der Vorversionen über eine reine Statusabfrage. Anmeldung, Sitzungsprüfung und Herkunftskontrolle gelten weiterhin für jede geschützte Anfrage.

@@ -1,3 +1,4 @@
+import {automaticUpdateNotice,updatePanel} from './updates.mjs';
 import {accountStatus,operatorCredential,operatorState,remember,openServerAdministration,openStorageSetup,serverAccount} from './server-account.mjs';
 import {historicalEditor,historicalRoleLabel,historicalDefaults,validHistoricalDraft,historicalExportRecord} from './historical-document.mjs';
 import {savePDFFile} from './pdf-storage.mjs';
@@ -359,8 +360,10 @@ async function saveConfig(next) {
   show('Einstellungen gespeichert.');
   return true;
 }
-function settings(wizard=false) {
-  openSettings(config,{setup:wizard,serverSetup:task(()=>accountMenu()),save:saveConfig,pdfFolder:pdfFolderSettings,interfaces:()=>openKleverKey(profile,dialog,render)});
+function settings(wizard=false,initialTab=0,updateChanges=false) {
+  const updates=operatorState()?.role==='admin'?options=>updatePanel({...options,
+    canInstall:()=>!dirty&&!stockProject.dirty()&&!kkRunning&&!generating&&!terminal.connected()&&!terminal.busy()}):null;
+  openSettings(config,{setup:wizard,initialTab,updates,updateChanges,serverSetup:task(()=>accountMenu()),save:saveConfig,pdfFolder:pdfFolderSettings,interfaces:()=>openKleverKey(profile,dialog,render)});
 }
 function matchingType(item) {
   return profile.types.find(t=>t.id===item.type&&t.enabled);
@@ -2307,6 +2310,8 @@ async function startWorkspace() {
   document.addEventListener('km-account-state',event=>{
     if(!event.detail&&profile&&kkStatus(profile)!=='Gesperrt'){blockedKleverKey=true;lockKleverKey();}
     if(profile&&tx)renderTools();
+    if(event.detail?.role==='admin')void automaticUpdateNotice(byId('workspace-load'),changes=>settings(false,11,changes));
+    else document.querySelector('.km-update-notice')?.remove();
   });
   setInterval(()=>{
     if(kkMode(profile)==='production'&&!kkRunning&&!generating&&navigator.onLine!==false)

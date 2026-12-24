@@ -51,3 +51,12 @@ server-settings.php
 js/server-account.mjs
 INSTALLATION.md
 SERVERADMIN.md
+js/updates.mjs
+js/update-recovery.mjs
+update.php
+update-lib.php
+update-trust.php
+update-recovery.php
+update-gate.php
+version.json
+SECURITY.md

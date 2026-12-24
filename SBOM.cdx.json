@@ -6,11 +6,11 @@
     "component": {
       "type": "application",
       "name": "Malteser KeyManager",
-      "version": "5.0.6",
+      "version": "5.1.0",
       "properties": [
         {
           "name": "keymanager:buildRevision",
-          "value": "5.0.6"
+          "value": "5.1.0"
         },
         {
           "name": "keymanager:phpRuntime",

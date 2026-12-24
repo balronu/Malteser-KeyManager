@@ -106,6 +106,8 @@ function refreshOnCompletion(): void {
     $GLOBALS['refreshOperatorOnResponse'] = true;
 }
 
+require_once __DIR__.'/update-gate.php';
+updatePermit();
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') fail(405, 'Nur POST erlaubt.');
 if (empty($_SERVER['HTTPS']) || strtolower((string)$_SERVER['HTTPS']) === 'off') fail(403, 'HTTPS erforderlich.');
 if (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? 'same-origin') !== 'same-origin') fail(403, 'Fremder Ursprung.');
@@ -201,6 +203,7 @@ if ($action === 'activity') {
     respond(200,['data'=>null]);
 }
 if ($action === 'deleteUser' || $action === 'approveDelete') {
+    updateBookingActivity();
     fields($input,['action','token','userId']);
     $admin=$operator['name'];
     $user=identifier($input['userId']);
@@ -243,6 +246,7 @@ if (!$organizationLock || !flock($organizationLock,LOCK_EX|LOCK_NB)) fail(409,'O
 $approvalFile=stateFile($directory,$base,$transaction,'approval');
 $attestationFile=stateFile($directory,$base,$transaction,'attested');
 if (in_array($action,['prepareApproval','approve'],true)) {
+    updateBookingActivity();
     $provided=array_key_exists('challenge',$input)||array_key_exists('password',$input);
     fields($input,$action==='approve'&&$provided?['pdfDigest','intent','proof','challenge','password']:['pdfDigest','intent','proof']);
     if (!is_array($input['intent'])) fail(400,'Buchungsplan fehlt.');
@@ -339,6 +343,7 @@ if ($prior==='done') respond(200,['data'=>null]);
 if ($prior === 'manual' && $action !== 'group') fail(412,'Die frühere Änderung muss manuell abgeglichen werden.');
 if ($prior==='attempted' && in_array($action,['generic','claim','create'],true))
     fail(409,'Eine frühere Anlage muss anhand des KleverKey-Zustands überprüft werden.');
+updateBookingActivity();
 $creationJournal=$journalPath;
 $GLOBALS['auditContext']=[$directory,$identity,$transaction,$step,$input];
 if ($prior!=='') auditOperator($directory,$identity,$transaction,$step,$input,'resume');

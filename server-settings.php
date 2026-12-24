@@ -16,6 +16,8 @@ header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 require_once __DIR__.'/server-auth.php';
 set_exception_handler(static fn(Throwable $e)=>serverError(503,'Die geschützte Serverfunktion ist momentan nicht verfügbar.'));
 serverTransport();
+require_once __DIR__.'/update-gate.php';
+updatePermit();
 if (($_SERVER['REQUEST_METHOD']??'')!=='POST' ||
     strtolower(trim(explode(';',$_SERVER['CONTENT_TYPE']??'')[0]))!=='application/json') {
     serverError(415,'Eine JSON-Anfrage ist erforderlich.');

@@ -47,6 +47,8 @@ function save_state($file, $state) {
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') respond(405);
 if (strtolower(trim(explode(';',$_SERVER['CONTENT_TYPE']??'')[0]))!=='application/json') respond(415);
 requireRelayTransport();
+require_once __DIR__.'/update-gate.php';
+updatePermit();
 $body = file_get_contents('php://input', false, null, 0, 350001);
 if ($body === false || strlen($body) > 350000) respond(413);
 $request = json_decode($body, true, 12);

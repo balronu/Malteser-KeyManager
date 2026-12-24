@@ -33,7 +33,7 @@ def asset(container, value):
 
 for worker in ('sw.js', 'terminal/sw.js'):
     source = (root / worker).read_text()
-    if "CACHE_PREFIX+'5.0.6'" not in source:
+    if "CACHE_PREFIX+'5.1.0'" not in source:
         sys.exit(f'Falsche Cache-Version in {worker}')
     for value in re.findall(r"'([.][.]?/[^']*)'", source.split('const ASSETS=')[1].split('];')[0]):
         asset(worker, value)

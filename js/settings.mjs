@@ -20,7 +20,7 @@ const pick=(values,empty='Bitte wählen')=>[['',empty],...values.map(v=>[v,v])];
 const setName=(name,object,key,settings)=>field(name,object[key],v=>object[key]=v,settings);
 const setFlag=(name,object,key)=>checkbox(name,object[key],v=>object[key]=v);
 
-export function openSettings(current,{setup=false,initialTab=0,save,interfaces,pdfFolder,serverSetup}) {
+export function openSettings(current,{setup=false,initialTab=0,save,interfaces,pdfFolder,serverSetup,updates,updateChanges=false}) {
   const dialog=byId('settingsDialog');
   let config=clone(current),tab=initialTab,wizard=setup?'welcome':null,permissionEdit=null,scroll=0;
   let selectedType='',selectedTemplate='',selectedSet='',selectedMode='issue',quickSystems='';
@@ -509,7 +509,7 @@ export function openSettings(current,{setup=false,initialTab=0,save,interfaces,p
         button('Abbrechen',close));
     } else {
       title='Einstellungen';
-      const names=[...tabs,'Persönlich','Import und Export','Schnittstellen'];
+      const names=[...tabs,'Persönlich','Import und Export','Schnittstellen',...(updates?['Updates & Wiederherstellung','Systeminformationen']:[])];
       const desktopNav=el('div');
       desktopNav.className='settings-tabs';
       const previousNav=dialog.querySelector('.settings-tabs');
@@ -522,9 +522,10 @@ export function openSettings(current,{setup=false,initialTab=0,save,interfaces,p
       const mobileNav=select('',names.map((name,i)=>[String(i),name]),String(tab),i=>go(null,Number(i)));
       mobileNav.className='settings-picker';mobileNav.querySelector('select').setAttribute('aria-label','Einstellungsbereich');
       navigation.push(desktopNav,mobileNav);
-      content=[section(names[tab],...(tab===10?[button('KleverKey – Schnittstellen verwalten',()=>{if(JSON.stringify(config)!==JSON.stringify(current)){showMessage('Bitte zuerst die Einstellungen speichern.');return;}dialog.close();interfaces?.();})]:standardContent(p,personal)))];
+      content=[section(names[tab],...(tab>=11&&updates?[updates({system:tab===12,changes:updateChanges})]:tab===10?[button('KleverKey – Schnittstellen verwalten',()=>{if(JSON.stringify(config)!==JSON.stringify(current)){showMessage('Bitte zuerst die Einstellungen speichern.');return;}dialog.close();interfaces?.();})]:standardContent(p,personal)))];
       if(importPreview&&tab===9)content.push(preview());
-      actions.append(button('Speichern',saveSettings,false),button('Schließen',close));
+      if(tab<11)actions.append(button('Speichern',saveSettings,false));
+      actions.append(button('Schließen',close));
     }
     if(message) {
       const status=el('p',message);status.className='dialog-message'+(messageError?' is-error':'');status.setAttribute('role',messageError?'alert':'status');

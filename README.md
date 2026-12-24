@@ -6,24 +6,25 @@ Im Rahmen der Schließanlagenumstellung bei den Maltesern in Saarbrücken entsta
 
 ## Download – aktuelle Stable-Version
 
-**Version 5.0.6 Stable.** Die neueste Stable-Version und alle zugehörigen Dateien sind dauerhaft über die [aktuelle Veröffentlichung](https://github.com/balronu/Malteser-KeyManager/releases/latest) erreichbar.
+**Version 5.1.0 Stable.** Die neueste Stable-Version und alle zugehörigen Dateien sind dauerhaft über die [aktuelle Veröffentlichung](https://github.com/balronu/Malteser-KeyManager/releases/latest) erreichbar.
 
 | Datei | Download |
 | --- | --- |
-| Vollständiges Installationspaket inklusive Quellcode | [Malteser_KeyManager_5.0.6_Stable.zip](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.6/Malteser_KeyManager_5.0.6_Stable.zip) |
-| Gesamthandbuch – Installation & Migration (inkl. KeyHelp), Bedienung, Administration & Sicherheit | [PDF](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.6/Malteser_KeyManager_5.0.6_Handbuch.pdf) · [Text](docs/5.0.6/HANDBUCH.md) |
-| SHA-256-Prüfsummen | [SHA256SUMS.txt](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.0.6/SHA256SUMS.txt) |
+| Vollständiges Installationspaket inklusive Quellcode | [Malteser_KeyManager_5.1.0_Stable.zip](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.1.0/Malteser_KeyManager_5.1.0_Stable.zip) |
+| Gesamthandbuch – Installation & Migration (inkl. KeyHelp), Bedienung, Administration & Sicherheit | [PDF](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.1.0/Malteser_KeyManager_5.1.0_Handbuch.pdf) · [Text](docs/5.1.0/HANDBUCH.md) |
+| Signiertes Dateimanifest | [JSON](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.1.0/Malteser_KeyManager_5.1.0_UpdateManifest.json) · [Signatur](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.1.0/Malteser_KeyManager_5.1.0_UpdateManifest.sig) |
+| SHA-256-Prüfsummen | [SHA256SUMS.txt](https://github.com/balronu/Malteser-KeyManager/releases/download/v5.1.0/SHA256SUMS.txt) |
 
-[Prüfbericht](PRUEFBERICHT_5.0.6.md) · [Aktuelles Release](https://github.com/balronu/Malteser-KeyManager/releases/latest)
+[Prüfbericht](PRUEFBERICHT_5.1.0.md) · [Aktuelles Release](https://github.com/balronu/Malteser-KeyManager/releases/latest)
 
-5.0.6 behebt die abgewiesene Anmeldung bei gemischten Browser- und PHP-Ständen. Auf Smartphones stehen die beiden Schalter untereinander. Der Terminalstatus erscheint wie die übrigen Statusanzeigen als Badge.
+Ab 5.1.0 können Administratoren signierte Stable-Updates in **Einstellungen → Updates & Wiederherstellung** prüfen und installieren. Der Wechsel von einer älteren Version erfolgt einmalig über das vollständige Installations-ZIP. Konten und der private Datenordner bleiben erhalten.
 
 ## Installation
 
 1. Die aktuelle Release-Seite öffnen, unter „Assets“ das ausdrücklich benannte KeyManager-Installations-ZIP herunterladen und vollständig entpacken.
 2. Alle enthaltenen Dateien und Ordner auf einen geeigneten HTTPS-Webserver übertragen. Die `index.html` muss direkt im Installationsordner liegen.
 3. Für Serverbetrieb HTTPS und PHP ab 8.1 mit Sitzungsunterstützung und OpenSSL bereitstellen; für KleverKey zusätzlich PHP-cURL. Der Einrichtungsassistent sucht einen dauerhaften privaten Speicher außerhalb aller Webverzeichnisse.
-4. Anwendung öffnen, **Server einrichten** bzw. **Anmelden** wählen. Die einmalige Freigabedatei gemäß [Gesamthandbuch, Teil A](docs/5.0.6/HANDBUCH.md) hochladen, Administrator anlegen, Einstellungen übernehmen. Bei ausschließlich lokaler Verwaltung ist kein Serverkonto erforderlich.
+4. Anwendung öffnen, **Server einrichten** bzw. **Anmelden** wählen. Die einmalige Freigabedatei gemäß [Gesamthandbuch, Teil A](docs/5.1.0/HANDBUCH.md) hochladen, Administrator anlegen, Einstellungen übernehmen. Bei ausschließlich lokaler Verwaltung ist kein Serverkonto erforderlich.
 5. Persönlich anmelden und den angezeigten Arbeitsbereich prüfen. Den Produktivmodus bei Bedarf im Hauptfenster aktivieren.
 
 **Wichtig:** Das automatisch von GitHub erzeugte „Source code (zip)“-Archiv ist nicht das Installationspaket. Bitte das ausdrücklich benannte ZIP verwenden.
