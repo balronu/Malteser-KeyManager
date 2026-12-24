@@ -1,0 +1,87 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 4,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "Malteser KeyManager",
+      "version": "5.0.5",
+      "properties": [
+        {
+          "name": "keymanager:buildRevision",
+          "value": "5.0.5"
+        },
+        {
+          "name": "keymanager:phpRuntime",
+          "value": "PHP >= 8.1; OpenSSL; PHP Session; cURL for KleverKey"
+        },
+        {
+          "name": "keymanager:buildTools",
+          "value": "Python 3 ZIP_STORED; Node 22.20.0 CI; Playwright 1.65.2"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "jsqr",
+      "version": "1.4.0",
+      "purl": "pkg:npm/jsqr@1.4.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "vendor/jsQR.js"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "sha256:vendor/jsQR.js",
+          "value": "1f9ce0f8386e2051f52783eefd83fb79b9ded537399ac2a69c0a7c67830c2528"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "qrcode-generator",
+      "version": "1.4.4",
+      "purl": "pkg:npm/qrcode-generator@1.4.4",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "vendor/qrcode.js"
+          },
+          {
+            "location": "vendor/qrcode_UTF8.js"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "sha256:vendor/qrcode.js",
+          "value": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
+        },
+        {
+          "name": "sha256:vendor/qrcode_UTF8.js",
+          "value": "e522d64003b332e29271fdce4993ed3ae2934c8947f41654bd324ddcfa2de301"
+        }
+      ]
+    }
+  ]
+}

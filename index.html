@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#b51025">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" href="schluessel-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <title>Malteser KeyManager</title>
+  <script defer src="vendor/qrcode.js"></script>
+  <script defer src="vendor/qrcode_UTF8.js"></script>
+  <script defer src="vendor/jsQR.js"></script>
+  <script type="module" src="js/app-core.mjs"></script>
+</head>
+<body>
+<main id="workspace">
+  <header class="km-header">
+    <div class="km-header-text">
+      <strong id="organization"></strong>
+      <h1>Malteser KeyManager</h1>
+      <div>Version 5.0.5</div>
+    </div>
+    <img id="orgLogo" src="malteser-logo.jpg" alt="Malteser">
+  </header>
+  <nav id="modes" aria-label="Vorgangsart"></nav>
+  <div id="toolbar" class="km-toolbar"></div>
+  <p id="status" role="status" aria-live="polite"></p>
+  <div id="workspace-load"></div>
+  <form id="form" autocomplete="off"></form>
+  <div id="actions" class="km-group actions"></div>
+  <footer id="footer"></footer>
+</main>
+<dialog id="settingsDialog" class="large-dialog" aria-labelledby="settingsDialogTitle"></dialog>
+<dialog id="workDialog" class="large-dialog" aria-labelledby="workDialogTitle"></dialog>
+<dialog id="pdfDecision" class="large-dialog" aria-labelledby="pdfDecisionTitle"></dialog>
+<dialog id="pdfPreview" class="large-dialog" aria-labelledby="pdfPreviewTitle"></dialog>
+<dialog id="remoteDialog" aria-labelledby="remoteTitle">
+  <div class="dialog-head"><h2 id="remoteTitle">Mit Smartphone unterschreiben</h2></div>
+  <div class="dialog-body">
+    <canvas id="pairQR" hidden></canvas>
+    <input id="terminalOneTimeLink" aria-label="Einmal-Link zur Unterschrift" readonly hidden>
+    <button type="button" class="secondary" id="terminalOneTimeCopy" hidden>Einmal-Link kopieren</button>
+    <p id="remoteStatus" role="status">Verbindung wird vorbereitet …</p>
+    <div id="terminalAppHelp" hidden>
+      <a class="button-link" href="terminal/" target="_blank" rel="noopener">Malteser Mobil-Terminal öffnen</a>
+      <details>
+        <summary>Verbindungslink statt QR-Code verwenden</summary>
+        <label for="terminalPairLink">Verbindungslink</label>
+        <input id="terminalPairLink" readonly>
+        <button type="button" class="secondary" id="terminalPairCopy">Verbindungslink kopieren</button>
+      </details>
+      <details>
+        <summary>Terminal-App installieren</summary>
+        <p>Die Terminal-Adresse auf dem Smartphone oder Tablet öffnen.</p>
+        <p>iPhone und iPad: in Safari teilen, „Zum Home-Bildschirm“ wählen und als Web-App öffnen.</p>
+        <p>Android: in Chrome das Menü öffnen, „Zum Startbildschirm hinzufügen“ und „Installieren“ wählen.</p>
+        <p>Danach in der Terminal-App den Kopplungs-QR scannen.</p>
+      </details>
+    </div>
+  </div>
+  <div class="dialog-foot"><button type="button" class="secondary" id="remoteCancel">Abbrechen</button></div>
+</dialog>
+<dialog id="sigDialog" aria-labelledby="sigTitle">
+  <div class="dialog-head">
+    <h2 id="sigTitle">Unterschrift</h2>
+    <p id="rotateHint">Für mehr Platz kann das Smartphone quer gehalten werden.</p>
+  </div>
+  <div id="padWrap"><canvas id="pad" width="1200" height="500" aria-label="Handschriftliche Unterschrift"></canvas></div>
+  <div class="dialog-foot">
+    <div class="km-group">
+      <button type="button" class="secondary" id="erasePad">Löschen</button>
+      <button type="button" class="secondary" id="cancelPad">Abbrechen</button>
+      <button type="button" id="savePad">Unterschrift übernehmen</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="qrDialog" aria-labelledby="qrTitle">
+  <div class="dialog-head"><h2 id="qrTitle">QR-Code scannen</h2></div>
+  <div class="dialog-body">
+    <video id="qrVideo" playsinline muted></video>
+    <p id="qrStatus" role="status">Kamera wird gestartet …</p>
+  </div>
+  <div class="dialog-foot"><button type="button" class="secondary" id="cancelQR">Abbrechen</button></div>
+</dialog>
+</body>
+</html>
