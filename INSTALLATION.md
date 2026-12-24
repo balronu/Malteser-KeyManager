@@ -1,6 +1,6 @@
-# Malteser KeyManager 5.1.0 installieren
+# Malteser KeyManager 5.1.1 installieren
 
-Das vollständige Installationspaket herunterladen und entpacken. Eine vorhandene 5.0.6-Installation lässt sich durch Überschreiben des Anwendungsordners aktualisieren.
+Das vollständige Installationspaket herunterladen und entpacken. Eine vorhandene 5.1.0-Installation lässt sich durch Überschreiben des Anwendungsordners aktualisieren.
 
 ## In wenigen Schritten einrichten
 
@@ -25,6 +25,12 @@ Sichere den Anwendungsordner, Projekte und gegebenenfalls den privaten Serverdat
 5. Nach Erfolg versucht die Web-App, sich zu aktualisieren. Falls andere KeyManager-Fenster offen sind, diese schließen und **Web-App aktualisieren** wählen. Beim Mobil-Terminal das dort angebotene Update aktivieren.
 
 Der Updater benötigt PHP-ZIP und OpenSSL, einen ausreichend großen privaten Speicher und PHP-Schreibzugriff auf die Programmdateien. Programm- und privater Zwischenordner müssen auf demselben Dateisystem liegen. Für Abruf von GitHub benötigt PHP zusätzlich cURL und ausgehendes HTTPS. Ohne cURL kann ein bereits heruntergeladenes offizielles ZIP hochgeladen werden. Lade den vollständigen Anwendungsordner manuell hoch, wenn das Hosting keine sicheren Schreibrechte bereitstellt. Keine pauschalen Rechte für alle Benutzer vergeben.
+
+## Wenn die Updateverwaltung im Hosting eingeschränkt ist
+
+Als Administrator lässt sich der Bereich über die Versionszeile öffnen. Zeigt 5.1.0 bereits beim Öffnen eine allgemeine Fehlermeldung, 5.1.1 einmalig als vollständiges ZIP manuell hochladen. Die Datei storage-location.php und den privaten Datenordner belassen.
+
+Wenn PHP die Speicherplatzabfrage disk_free_space nicht zulässt, bleibt ein manuelles Update erforderlich. Bei fehlendem cURL kann ein bereits heruntergeladenes offizielles ZIP verwendet werden, sofern die übrigen Prüfungen erfolgreich sind. Für den privaten Update-Unterordner Eigentümer, PHP-Zugriff und Rechte 0700 prüfen lassen. Der Hoster kann technische Ursachen im privaten Protokoll update-diagnose.log nachsehen. Die Anwendung zeigt keine absoluten Serverpfade an.
 
 ## Wiederherstellung
 

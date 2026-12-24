@@ -171,12 +171,12 @@ function setupOrLogin(string $action,array $data): array {
 }
 
 if ($action==='setup'||$action==='login') respond(200,setupOrLogin($action,$data));
+if ($action==='status') respond(200,serverStateRead(static function(array &$state):array {
+    $actor=serverSession($state);
+    return ['configured'=>(bool)$state['accounts'],'proofReady'=>!$state['accounts']&&serverSetupHash()!==null,'setupProofFormat'=>2,
+        'settings'=>$actor?publicSettings($state,$actor):null];
+}));
 $result=serverState(static function(array &$state,string $directory,string $key)use($action,$data):array {
-    if ($action==='status') {
-        $actor=serverSession($state);
-        return ['configured'=>(bool)$state['accounts'],'proofReady'=>!$state['accounts']&&serverSetupHash()!==null,'setupProofFormat'=>2,
-            'settings'=>$actor?publicSettings($state,$actor):null];
-    }
     $actor=serverRequire($state,['admin','manager','reader'],$action!=='logout');
     $name=$actor['name'];
     $audit=static function(string $kind,array $objects=[])use(&$state,$directory,$key,$name) {

@@ -8,7 +8,7 @@ import {idleMinutes,idleOptions} from './idle-policy.mjs';
 import {bookingClosed,nextMovement,groupLabel,statuses,bookingActions} from './kk-plan.mjs';
 import {openKleverKey,useBindings,exportBindings,binding,lookup,preflight,liveGroups,existingGroups,unlockWorkspace,activateKleverKey,deactivateKleverKey,kkStatus,lockKleverKey,setLockMinutes,kkMode,kkModeLabel,runKleverKey} from './kleverkey-core.mjs';
 import {inventory} from './inventory.mjs';
-import {APP_NAME,configKey,MAX_ITEMS,MAX_RECORD,MODES,ROLE_LABELS,PERSON_FIELDS,ITEM_FIELDS,EXTRA_FIELDS,MOVEMENTS,CONDITIONS,
+import {APP_NAME,VERSION,configKey,MAX_ITEMS,MAX_RECORD,MODES,ROLE_LABELS,PERSON_FIELDS,ITEM_FIELDS,EXTRA_FIELDS,MOVEMENTS,CONDITIONS,
   loadConfig,checkConfig,importConfig,migrate,makeTransaction,makeItem,clone,uuid,validateTransaction,isCapabilityCode,documentRecord,checkRecord,checkDraft,validDate,importCandidates,remainingStock,
   movementOf,kleverKey,identityOf,itemQRMode,itemQRValue,permitted,permissionAllowed,prunePermissions,systemsFor,matchingSystem,systemMismatch,serialError,feature,qrPolicy,seriesChoices,SPLIT_NAME_FIELDS,transactionConfirmation} from './model-core.mjs';
 import {qrMatrix,QR_PREFIX,QR_MODES,QR_DESCRIPTIONS,transactionCodes,qrCollector,readKeyManagerPDF,readJSON,jsonBlob,filenameFor,
@@ -2310,8 +2310,18 @@ async function startWorkspace() {
   document.addEventListener('km-account-state',event=>{
     if(!event.detail&&profile&&kkStatus(profile)!=='Gesperrt'){blockedKleverKey=true;lockKleverKey();}
     if(profile&&tx)renderTools();
-    if(event.detail?.role==='admin')void automaticUpdateNotice(byId('workspace-load'),changes=>settings(false,11,changes));
-    else document.querySelector('.km-update-notice')?.remove();
+    const versionLine=byId('app-version');
+    const versionText='Version '+VERSION;
+    if(event.detail?.role==='admin'){
+      const updateLink=button(versionText,()=>settings(false,11));
+      updateLink.classList.add('km-version-link');
+      updateLink.setAttribute('aria-label',versionText+' – Updates & Wiederherstellung öffnen');
+      versionLine.replaceChildren(updateLink);
+      void automaticUpdateNotice(byId('workspace-load'),changes=>settings(false,11,changes));
+    }else{
+      versionLine.textContent=versionText;
+      document.querySelector('.km-update-notice')?.remove();
+    }
   });
   setInterval(()=>{
     if(kkMode(profile)==='production'&&!kkRunning&&!generating&&navigator.onLine!==false)

@@ -45,15 +45,20 @@ function recoveryLink() {
 }
 
 function hostOverview(info) {
+  const hints=[info.storageIssue,info.writeIssue,info.spaceIssue,
+    !info.zip?'PHP-ZIP fehlt. Bitte beim Hoster nachfragen oder das Update manuell hochladen.':'',
+    !info.curl?'PHP-cURL fehlt. Der Abruf über GitHub ist nicht verfügbar.':'',
+    !info.trust?'PHP kann die Paketsignatur nicht prüfen. Bitte beim Hoster nachfragen oder das Update manuell hochladen.':''
+  ].filter(Boolean);
   return group(el('p',info.ready
     ?info.curl?'Unterstützt: GitHub- und ZIP-Updates.':'Eingeschränkt unterstützt: ZIP-Upload verfügbar.'
     :'Manuelles Update erforderlich.'),
-    el('p',info.writeIssue||'Der private Datenordner muss vom Webserver beschreibbar sein.'),
+    ...(hints.length?[el('ul',...hints.map(text=>el('li',text)))]:[]),
     details('Technische Hosting-Informationen',el('ul',
       el('li','PHP-ZIP: '+(info.zip?'Verfügbar':'Fehlt')),
       el('li','PHP-cURL: '+(info.curl?'Verfügbar':'Fehlt')),
-      el('li','Offizieller Prüfschlüssel: '+(info.trust?'Eingerichtet':'Fehlt')),
-      el('li','Programmordner beschreibbar: '+(info.writes?'Ja':'Nein')),
+      el('li','Offizieller Prüfschlüssel: '+(info.trust?'Eingerichtet':'Nicht prüfbar')),
+      el('li','Programmordner beschreibbar: '+(info.writes?'Ja':'Nicht bestätigt')),
       el('li','Freier Speicher: '+(info.free===null?'Unbekannt':size(info.free))),
       el('li','PHP: Upload '+info.uploadLimit+' · POST '+info.postLimit+' · maximale Ausführungszeit '+info.timeLimit+' s'),
       el('li','open_basedir: '+(info.restricted?'Aktiv':'Nicht aktiv')))));
@@ -173,7 +178,7 @@ export function updatePanel({canInstall,system=false,changes=false}={}) {
     const downloadLink=button('GitHub-Link laden',()=>{if(linkInput.reportValidity()&&linkInput.value)stage(linkInput.value);});
     downloadLink.disabled=!info.ready||!info.curl;
     const check=button('Nach Updates suchen',()=>run('GitHub wird geprüft …',()=>updateRequest('check')));
-    check.disabled=!info.curl;
+    check.disabled=!info.curl||!!info.storageIssue;
     const install=button('Update installieren',()=>critical('install',{digest:candidate.digest},'Geprüftes Update installieren?',{reload:true}),false);
     install.disabled=!info.ready||!candidate;
     content.replaceChildren(
@@ -190,7 +195,7 @@ export function updatePanel({canInstall,system=false,changes=false}={}) {
       label('Separates Passwort für den Sicherungsdownload',backupPassword),
       ...backups.map(backup=>group(
         el('p','Version '+backup.version+' · '+date(backup.at)+' · '+size(backup.bytes)+' · '+backup.reason+
-          ' · '+(backup.integrity?'Datei geprüft':'Datei beschädigt')),
+          ' · '+(backup.integrity===null?'Nicht geprüft':backup.integrity?'Datei geprüft':'Datei beschädigt')),
         button('Sicherung herunterladen',()=>{
           const value=backupPassword.value;
           if(value.length<12){feedback.textContent='Bitte ein separates Sicherungspasswort mit mindestens zwölf Zeichen eingeben.';return;}
@@ -213,12 +218,12 @@ export async function automaticUpdateNotice(parent,open) {
   if(automaticPending||navigator.onLine===false||operatorState()?.role!=='admin')return;
   automaticPending=true;
   try{
-    const state=await updateRequest('status');
+    const state=await updateRequest('summary');
     const {settings}=state;
     let {release}=state;
     const delay=(settings.interval==='weekly'?7:1)*86400000;
-    if(state.info.curl&&settings.interval!=='manual'&&(!state.checked||Date.now()-Date.parse(state.checked)>=delay)){
-      release=(await updateRequest('check')).release;
+    if(state.canCheck&&settings.interval!=='manual'&&(!state.checked||Date.now()-Date.parse(state.checked)>=delay)){
+      release=(await updateRequest('check')).release??release;
     }
     const snooze=localStorage.getItem(latestKey)?.split('|');
     const suppressed=snooze?.[0]===release?.version&&Number(snooze?.[1])>Date.now();

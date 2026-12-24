@@ -135,14 +135,18 @@ function serverDirectory(): string {
     return $directory=$candidate;
 }
 
-function serverSubdirectory(string $name): string {
+function serverFindSubdirectory(string $name): ?string {
     $root=serverDirectory();
     $directory=$root.'/'.$name;
-    if (!is_dir($directory)) @mkdir($directory,0700);
+    if (!is_dir($directory)&&function_exists('mkdir')) @mkdir($directory,0700);
     clearstatcache(true,$directory);
     if (!is_dir($directory)||is_link($directory)||fileowner($directory)!==fileowner($root)||
-        (fileperms($directory)&0777)!==0700) serverError(503,'Ein privater Datenordner ist nicht verfügbar.');
+        (fileperms($directory)&0777)!==0700) return null;
     return $directory;
+}
+
+function serverSubdirectory(string $name): string {
+    return serverFindSubdirectory($name)??serverStorageError('subdirectory','Ein privater Datenordner ist nicht verfügbar.');
 }
 
 function evidenceFile(string $organization,string $reference): string {
@@ -183,11 +187,16 @@ function serverRead(string $file,int $limit): string {
     return $bytes;
 }
 
-function serverLock(string $directory,string $name,callable $run): mixed {
+function serverLock(string $directory,string $name,callable $run,int $mode=LOCK_EX,int $waitMs=0): mixed {
     $stream=@fopen(serverFile($directory,$name),'c');
-    if (!$stream || !flock($stream,LOCK_EX|LOCK_NB)) {
-        if ($stream) fclose($stream);
-        serverError(409,'Eine andere Anfrage speichert gerade. Bitte erneut versuchen.');
+    if (!$stream) serverError(503,'Die geschützte Dateisperre ist nicht verfügbar.');
+    $deadline=function_exists('hrtime')?hrtime(true)+$waitMs*1000000:0;
+    while (!flock($stream,$mode|LOCK_NB,$busy)) {
+        if (!$busy||$deadline===0||hrtime(true)>=$deadline||!function_exists('usleep')) {
+            fclose($stream);
+            serverError(409,'Eine andere Anfrage speichert gerade. Bitte erneut versuchen.');
+        }
+        usleep(10000);
     }
     try {return $run();}
     finally {fclose($stream);}
@@ -220,16 +229,30 @@ function serverUnseal(string $encoded,string $key,string $context,int $status=50
     return $plain;
 }
 
+function serverLoadState(string $directory,bool $initialize=false): array {
+    $file=serverFile($directory,'state.enc');
+    $exists=is_file($file);
+    if (!$exists&&is_file(serverFile($directory,'initialized'))) serverError(503,'Die dauerhafte Serverkonfiguration fehlt. Bitte eine Sicherung wiederherstellen.');
+    $key=$exists||$initialize?serverKey($directory):null;
+    $before=$exists?serverUnseal(serverRead($file,24*1024*1024),$key,'km-server-state-v1'):'';
+    $state=$before===''?['version'=>1,'accounts'=>[],'shared'=>null,'revision'=>0,'api'=>null,'retention'=>12,'rates'=>[],'sessions'=>[]]:
+        json_decode($before,true,64,JSON_THROW_ON_ERROR);
+    if (($state['version']??null)!==1 || !is_array($state['accounts']??null)) serverError(503,'Der private Zustand ist ungültig.');
+    return [$state,$before,$key,$file];
+}
+
+function serverStateRead(callable $run): mixed {
+    $directory=serverDirectory();
+    return serverLock($directory,'state.lock',static function()use($directory,$run){
+        [$state]=serverLoadState($directory);
+        return $run($state);
+    },LOCK_SH,350);
+}
+
 function serverState(callable $run): mixed {
     $directory=serverDirectory();
     return serverLock($directory,'state.lock',static function()use($directory,$run){
-        $file=serverFile($directory,'state.enc');
-        if (!is_file($file)&&is_file(serverFile($directory,'initialized'))) serverError(503,'Die dauerhafte Serverkonfiguration fehlt. Bitte eine Sicherung wiederherstellen.');
-        $key=serverKey($directory);
-        $before=is_file($file)?serverUnseal(serverRead($file,24*1024*1024),$key,'km-server-state-v1'):'';
-        $state=$before===''?['version'=>1,'accounts'=>[],'shared'=>null,'revision'=>0,'api'=>null,'retention'=>12,'rates'=>[],'sessions'=>[]]:
-            json_decode($before,true,64,JSON_THROW_ON_ERROR);
-        if (($state['version']??null)!==1 || !is_array($state['accounts']??null)) serverError(503,'Der private Zustand ist ungültig.');
+        [$state,$before,$key,$file]=serverLoadState($directory,true);
         $result=$run($state,$directory,$key);
         $after=json_encode($state,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
         if ($after!==$before) {
@@ -243,7 +266,7 @@ function serverState(callable $run): mixed {
             }
         }
         return $result;
-    });
+    },LOCK_EX,350);
 }
 
 function auditRows(array $state,string $directory,string $key,string $month): array {

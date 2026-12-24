@@ -39,6 +39,7 @@ function updateJson(string $value): array {
 }
 
 function updateManifest(string $raw,string $signature): array {
+    if (!function_exists('openssl_verify')) updateFail('PHP erlaubt die Prüfung der digitalen Signatur nicht. Bitte manuell aktualisieren.');
     $sig=base64_decode(trim($signature),true);
     if ($sig===false||strlen($sig)<256||strlen($sig)>512) updateFail('Die digitale Paketsignatur fehlt oder ist ungültig.');
     $verified=false;
@@ -127,7 +128,7 @@ function updateLink(string $url): string {
 }
 
 function updateGitHub(string $url,string $target,int $limit): void {
-    if (!function_exists('curl_init')) updateFail('PHP-cURL fehlt. Das offizielle ZIP kann per Datei ausgewählt werden.');
+    if (!updateCurlAvailable()) updateFail('PHP-cURL fehlt. Das offizielle ZIP kann per Datei ausgewählt werden.');
     $stream=@fopen($target,'w+b');
     if (!$stream) updateFail('Der geschützte Download konnte nicht vorbereitet werden.');
     try {
@@ -355,28 +356,129 @@ function updateRollback(): void {
     if (!@unlink($journal)) updateFail('Die Wiederherstellung konnte nicht abgeschlossen werden.');
 }
 
-function updateHost(string $directory): array {
-    $zip=class_exists(ZipArchive::class);
-    $curl=function_exists('curl_init');
-    $trust=count(KM_UPDATE_PUBLIC_KEYS)>0&&function_exists('openssl_verify');
-    $space=@disk_free_space($directory);
-    $revision=@stat(__DIR__);
-    $private=@stat($directory);
-    $writes=is_array($revision)&&is_array($private)&&$private['dev']===$revision['dev'];
-    $reason='';
-    if ($writes&&$trust) {
-        try {
-            [, $files]=updateInstallation();
-            foreach ($files as $name=>$_) {
-                $parent=@stat(dirname(updateFile($name,true)));
-                if (!$parent||$parent['dev']!==$private['dev']) updateFail('Programm- und Zwischendateien liegen auf verschiedenen Dateisystemen.');
-            }
-        } catch (UpdateProblem $error) {$writes=false;$reason=$error->getMessage();}
+function updateLog(string $code,?Throwable $error=null): void {
+    // No exception messages, input, server paths or credentials in this log.
+    $line=gmdate('Y-m-d H:i').'Z '.$code;
+    if ($error!==null) $line.=' '.get_class($error).' '.basename($error->getFile()).':'.$error->getLine();
+    $directory=$GLOBALS['kmUpdateDiagnosticRoot']??null;
+    if ($directory===null||!updateFunctions(['flock','fseek','stream_get_contents','ftruncate'])) {
+        if (function_exists('error_log')) error_log('KeyManager: '.$line);
+        return;
     }
-    return ['zip'=>$zip,'curl'=>$curl,'trust'=>$trust,'writes'=>$writes,'free'=>is_float($space)?(int)$space:null,
-        'writeIssue'=>$reason,'uploadLimit'=>ini_get('upload_max_filesize'),'postLimit'=>ini_get('post_max_size'),
-        'timeLimit'=>ini_get('max_execution_time'),'restricted'=>ini_get('open_basedir')!=='',
-        'ready'=>$zip&&$trust&&$writes&&$space!==false&&$space>=4*KM_UPDATE_MAX];
+    $path=$directory.'/update-diagnose.log';
+    clearstatcache(true,$path);
+    if (is_link($path)||(file_exists($path)&&(!is_file($path)||fileowner($path)!==fileowner($directory)||
+        (fileperms($path)&0777)!==0600))) return;
+    $stream=@fopen($path,'c+b');
+    if (!$stream) return;
+    try {
+        if (!flock($stream,LOCK_EX|LOCK_NB)) return;
+        $length=fstat($stream)['size']??0;
+        fseek($stream,max(0,$length-2048));
+        if (str_contains((string)stream_get_contents($stream),$line."\n")) return;
+        if ($length>65536) ftruncate($stream,0);
+        fseek($stream,0,SEEK_END);
+        fwrite($stream,$line."\n");
+    } catch (Throwable) {
+        if (function_exists('error_log')) error_log('KeyManager: '.$line);
+    } finally {fclose($stream);}
+}
+
+function updateFunctions(array $functions): bool {
+    foreach ($functions as $name) {
+        if (!function_exists($name)) return false;
+    }
+    return true;
+}
+
+function updateCurlAvailable(): bool {
+    return updateFunctions(['curl_init','curl_setopt_array','curl_exec','curl_getinfo','curl_close']);
+}
+
+function updateHost(?string $directory): array {
+    $zip=class_exists(ZipArchive::class);
+    $curl=updateCurlAvailable();
+    $trust=count(KM_UPDATE_PUBLIC_KEYS)>0&&function_exists('openssl_verify');
+    $filesystem=updateFunctions(['stat','is_writable','chmod','hash_file']);
+    $space=null;
+    $reason='';
+    $storageIssue=$directory===null
+        ?'Der geschützte Unterordner für Updates ist nicht verfügbar. Lass im privaten Datenordner Eigentümer, Rechte 0700 und PHP-Zugriff prüfen.' : '';
+    $spaceIssue='';
+    $writes=false;
+    if ($directory!==null) {
+        if (!function_exists('disk_free_space')) {
+            $spaceIssue='PHP erlaubt die Speicherplatzprüfung (disk_free_space) nicht. Bitte den Hoster fragen oder manuell aktualisieren.';
+            updateLog('disk-free-space-disabled');
+        } else {
+            $value=@disk_free_space($directory);
+            if ($value===false) {
+                $spaceIssue='PHP konnte den freien Speicher nicht ermitteln. Lass Speicher und PHP-Zugriff auf den privaten Updateordner prüfen.';
+                updateLog('disk-free-space-unavailable');
+            } else {
+                $space=(int)$value;
+                if ($space<4*KM_UPDATE_MAX) $spaceIssue='Im privaten Updateordner sind weniger als 96 MiB frei. Bitte Speicher freigeben oder manuell aktualisieren.';
+            }
+        }
+        if (!$filesystem) {
+            $reason='PHP erlaubt mindestens eine notwendige Datei- oder Rechteprüfung nicht. Bitte den Hoster fragen oder manuell aktualisieren.';
+            updateLog('filesystem-check-disabled');
+        } else {
+            try {
+                if (!is_writable($directory)) updateFail('PHP kann den privaten Updateordner nicht beschreiben. Bitte die Hosting-Rechte prüfen.');
+                $revision=@stat(__DIR__);
+                $private=@stat($directory);
+                if (!$revision||!$private) updateFail('PHP kann Programm- oder Updateordner nicht prüfen. Bitte Zugriffsrechte und open_basedir prüfen lassen.');
+                if ($private['dev']!==$revision['dev']) updateFail('Programm- und Updateordner liegen auf verschiedenen Dateisystemen. Bitte manuell aktualisieren.');
+                if ($trust) {
+                    [, $files]=updateInstallation();
+                    foreach ($files as $name=>$_) {
+                        $parent=@stat(dirname(updateFile($name,true)));
+                        if (!$parent||$parent['dev']!==$private['dev']) updateFail('Programm- und Zwischendateien liegen auf verschiedenen Dateisystemen.');
+                    }
+                }
+                $writes=true;
+            } catch (UpdateProblem $error) {
+                $reason=$error->getMessage();
+                updateLog('program-files-not-ready',$error);
+            }
+        }
+    } else updateLog('private-update-directory-unavailable');
+    return ['zip'=>$zip,'curl'=>$curl,'trust'=>$trust,'writes'=>$writes,'free'=>$space,
+        'writeIssue'=>$reason,'spaceIssue'=>$spaceIssue,'storageIssue'=>$storageIssue,
+        'uploadLimit'=>ini_get('upload_max_filesize'),'postLimit'=>ini_get('post_max_size'),
+        'timeLimit'=>ini_get('max_execution_time'),'restricted'=>(string)ini_get('open_basedir')!=='',
+        'ready'=>$zip&&$trust&&$writes&&$space!==null&&$space>=4*KM_UPDATE_MAX];
+}
+
+function updateReleaseCache(?string $directory,array $legacy): array {
+    if ($directory!==null) {
+        $path=serverFile($directory,'release-cache.json');
+        if (is_file($path)) return updateJson(updateRead($path,32768));
+    }
+    return array_intersect_key($legacy,array_flip(['lastAttempt','checked','release']));
+}
+
+function updateCheckRelease(string $directory): array {
+    $lock=@fopen(serverFile($directory,'release-check.lock'),'c');
+    if (!$lock) updateFail('Die Updateprüfung kann momentan nicht gestartet werden.');
+    try {
+        $held=flock($lock,LOCK_EX|LOCK_NB);
+        $cache=updateReleaseCache($directory,updateMetadata($directory));
+        if (!$held) return ['pending'=>true,'release'=>$cache['release']??null,'checked'=>$cache['checked']??null];
+        if (time()-($cache['lastAttempt']??0)<60) {
+            if (isset($cache['release'])) return ['release'=>$cache['release'],'checked'=>$cache['checked']];
+            updateFail('Bitte warte einen Moment bis zur nächsten Updateprüfung.');
+        }
+        $file=serverFile($directory,'release-cache.json');
+        $cache['lastAttempt']=time();
+        updateWrite($file,json_encode($cache,JSON_THROW_ON_ERROR));
+        $cache['release']=updateRelease($directory);
+        $cache['checked']=gmdate('c');
+        updateWrite($file,json_encode($cache,JSON_THROW_ON_ERROR));
+        updateLog('official-release-checked');
+        return ['release'=>$cache['release'],'checked'=>$cache['checked']];
+    } finally {fclose($lock);}
 }
 
 function updateApply(string $directory,array $manifest,array $files,string $actor,bool $restore,?string $restoreId=null): void {
@@ -392,7 +494,7 @@ function updateApply(string $directory,array $manifest,array $files,string $acto
         if (!$restore&&(version_compare($manifest['version'],$installed['version'],'<=')||
             version_compare($installed['version'],$manifest['minInstalled'],'<'))) updateFail('Dieses Paket ist kein kompatibles neueres Update.');
         $host=updateHost($directory);
-        if (!$host['ready']) updateFail($host['writeIssue']?:'Schreibrechte, PHP-ZIP, Signatur oder freier Speicher reichen für dieses Update nicht aus.');
+        if (!$host['ready']) updateFail($host['storageIssue']?:($host['writeIssue']?:($host['spaceIssue']?:'Schreibrechte, PHP-ZIP, Signatur oder freier Speicher reichen für dieses Update nicht aus.')));
         $new=array_diff_key($files,$before);
         foreach (array_keys($files+$before) as $name) {
             $path=updateFile($name,true);

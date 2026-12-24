@@ -20,7 +20,8 @@ require_once __DIR__.'/update-gate.php';
 require_once __DIR__.'/update-lib.php';
 set_exception_handler(static function(Throwable $error): never {
     if ($error instanceof UpdateProblem) serverError(409,$error->getMessage());
-    serverError(503,'Die Updateverwaltung konnte den Vorgang nicht abschließen. Bitte Status und Sicherungen prüfen.');
+    updateLog('unexpected-update-error',$error);
+    serverError(503,'Die Updateverwaltung konnte diesen Schritt nicht abschließen. Wiederhole die Prüfung. Falls der Fehler bleibt, lass das private Serverprotokoll prüfen.');
 });
 
 serverTransport();
@@ -33,21 +34,24 @@ if ($type==='multipart/form-data') {
 } else serverError(415,'Ungültiges Anfrageformat.');
 $action=$data['action']??null;
 $passwordActions=['install','restore','recover','remove','backup','export'];
-$actor=serverState(static function(array &$state)use($data,$action,$passwordActions):array {
-    $actor=serverRequire($state,['admin'],false);
-    if (!in_array($action,$passwordActions,true)) return $actor;
-    if (!serverRate($state,'updater-confirm:'.$actor['name'],12,300)) return ['error'=>429];
-    $pass=serverPassword($data['password']??null);
-    if (!serverPasswordMatches($pass,$state['accounts'][$actor['name']]['passwordHash'])) return ['error'=>403,'name'=>$actor['name']];
-    unset($state['rates']['updater-confirm:'.$actor['name']]);
-    return $actor;
-});
+$actor=in_array($action,$passwordActions,true)
+    ?serverState(static function(array &$state)use($data):array {
+        $actor=serverRequire($state,['admin'],false);
+        if (!serverRate($state,'updater-confirm:'.$actor['name'],12,300)) return ['error'=>429];
+        $pass=serverPassword($data['password']??null);
+        if (!serverPasswordMatches($pass,$state['accounts'][$actor['name']]['passwordHash'])) return ['error'=>403,'name'=>$actor['name']];
+        unset($state['rates']['updater-confirm:'.$actor['name']]);
+        return $actor;
+    })
+    :serverStateRead(static fn(array &$state):array=>serverRequire($state,['admin'],false));
+
 if (isset($actor['error'])) {
     serverAuditPublic($actor['name']??'','update-password','denied');
     serverError($actor['error'],'Passwortbestätigung fehlgeschlagen oder zu viele Versuche.');
 }
 $user=$actor['name'];
-$directory=serverSubdirectory('updates');
+$GLOBALS['kmUpdateDiagnosticRoot']=serverDirectory();
+$directory=serverFindSubdirectory('updates');
 $manifestDetails=static function(string $path):array {
     [$manifest]=updateZip($path);
     return ['version'=>$manifest['version'],'minimum'=>$manifest['minInstalled'],'size'=>filesize($path),
@@ -55,30 +59,41 @@ $manifestDetails=static function(string $path):array {
 };
 
 if ($action==='progress') {
+    if ($directory===null) respond(200,['progress'=>null]);
     $file=serverFile($directory,'progress.json');
     respond(200,['progress'=>is_file($file)?updateJson(updateRead($file,4096)):null]);
 }
 
-if ($action==='status') {
-    $progress=serverFile($directory,'progress.json');
-    $meta=updateMetadata($directory);
+if ($action==='summary'||$action==='status') {
+    $meta=$directory===null?['retain'=>3,'interval'=>'daily','notify'=>true,'backups'=>[]]:updateMetadata($directory);
+    $cache=updateReleaseCache($directory,$meta);
+    $base=['checked'=>$cache['checked']??null,'release'=>$cache['release']??null,
+        'settings'=>array_intersect_key($meta,array_flip(['retain','interval','notify']))];
+    if ($action==='summary') respond(200,$base+['canCheck'=>$directory!==null&&updateCurlAvailable()]);
     $active=is_file(serverFile(serverDirectory(),'update-active.json'));
-    $candidateFile=serverFile($directory,'candidate.json');
-    $candidate=is_file($candidateFile)&&is_file(serverFile($directory,'candidate.zip'))
-        ?updateJson(updateRead($candidateFile,4096)):null;
+    $progress=$candidate=null;
     $backups=[];
-    foreach ($meta['backups'] as $entry) {
-        $path=updateArchivePath($directory,$entry['id']);
-        $entry['integrity']=is_file($path)&&hash_file('sha256',$path)===$entry['sha256'];
-        unset($entry['sha256']);
-        $backups[]=$entry;
+    if ($directory!==null) {
+        $progressFile=serverFile($directory,'progress.json');
+        if (is_file($progressFile)) $progress=updateJson(updateRead($progressFile,4096));
+        $candidateFile=serverFile($directory,'candidate.json');
+        if (is_file($candidateFile)&&is_file(serverFile($directory,'candidate.zip'))) $candidate=updateJson(updateRead($candidateFile,4096));
+        foreach ($meta['backups'] as $entry) {
+            $path=updateArchivePath($directory,$entry['id']);
+            $entry['integrity']=function_exists('hash_file')?(is_file($path)&&hash_file('sha256',$path)===$entry['sha256']):null;
+            unset($entry['sha256']);
+            $backups[]=$entry;
+        }
     }
-    respond(200,['version'=>updateLocalVersion(),'active'=>$active,'info'=>updateHost($directory),
-        'progress'=>is_file($progress)?updateJson(updateRead($progress,4096)):null,
-        'checked'=>$meta['checked']??null,'installed'=>$meta['installed']??null,'release'=>$meta['release']??null,
-        'settings'=>array_intersect_key($meta,array_flip(['retain','interval','notify'])),
-        'backups'=>array_reverse($backups),'candidate'=>$candidate]);
+    respond(200,$base+['version'=>updateLocalVersion(),'active'=>$active,'info'=>updateHost($directory),
+        'progress'=>$progress,'installed'=>$meta['installed']??null,'backups'=>array_reverse($backups),'candidate'=>$candidate]);
 }
+
+if ($directory===null) {
+    updateLog('private-update-directory-unavailable');
+    serverError(503,'Der geschützte Updateordner ist nicht verfügbar. Lass Eigentümer, Rechte 0700 und PHP-Zugriff prüfen.');
+}
+if ($action==='check') respond(200,updateCheckRelease($directory));
 
 $result=serverLock($directory,'actions.lock',static function()use($action,$data,$directory,$user,$manifestDetails):array {
     $meta=updateMetadata($directory);
@@ -92,20 +107,6 @@ $result=serverLock($directory,'actions.lock',static function()use($action,$data,
         updateRotate($directory,$meta);
         serverAuditPublic($user,'update-preferences','saved');
         return ['saved'=>true];
-    }
-    if ($action==='check') {
-        $checked=time()-($meta['lastAttempt']??0);
-        if ($checked<60) {
-            if (isset($meta['release'])) return ['release'=>$meta['release'],'checked'=>$meta['checked']];
-            updateFail('Bitte warte einen Moment bis zur nächsten Updateprüfung.');
-        }
-        $meta['lastAttempt']=time();
-        updatePublishMetadata($directory,$meta);
-        $meta['release']=updateRelease($directory);
-        $meta['checked']=gmdate('c');
-        updatePublishMetadata($directory,$meta);
-        serverAuditPublic($user,'update-check','checked',['version'=>$meta['release']['version']]);
-        return ['release'=>$meta['release'],'checked'=>$meta['checked']];
     }
     if (in_array($action,['download','upload'],true)) {
         $temporary=$directory.'/stage-'.bin2hex(random_bytes(16));

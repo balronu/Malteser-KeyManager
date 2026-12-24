@@ -1,5 +1,11 @@
 # Änderungsübersicht
 
+## 5.1.1 Stable – Hosting-Diagnose und Updateverwaltung
+
+- Eine gesperrte PHP-Speicherplatzabfrage führt zu einer konkreten Meldung und lässt den Updatebereich sichtbar. Datei- und PHP-Prüfungen geben Hinweise zu Rechten, privatem Speicher und manuellem Update.
+- Hintergrundabfragen nutzen eine Lesesperre und die GitHub-Suche eine separate Sperre.
+- Die Versionsanzeige öffnet für Administratoren direkt die Updateverwaltung. Beide PWA-Caches wurden aktualisiert. Der vorhandene öffentliche Prüfschlüssel bleibt gültig.
+
 ## 5.1.0 – Integrierte Updateverwaltung
 
 - Administratoren können Stable-ZIPs aus GitHub laden oder hochladen. Paketsignatur und Dateien werden vor Installation geprüft.

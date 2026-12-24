@@ -220,7 +220,7 @@ test('Browser bucht lokal, speichert PDF und Projekt, erstellt danach ein histor
   try{
     const page=await app(context);
     assert.equal(await page.title(),'Malteser KeyManager');
-    await page.getByText('Version 5.1.0',{exact:true}).waitFor();
+    await page.getByText('Version 5.1.1',{exact:true}).waitFor();
     await configureFolder(page);await openProject(page,true);await draft(page);
     await page.getByLabel(/^Vorgangsdatum/).fill('13.02.2025');await sign(page);
     await click(page,'Buchen und speichern');
@@ -464,10 +464,10 @@ test('PWA-Update ersetzt alte Caches und behält die Einstellungen',{timeout:300
         previous:[...await caches.keys()].filter(name=>
           name==='malteser-keymanager:'+main+':'+priorVersion||
           name==='malteser-mobil-terminal:'+terminal+':'+priorVersion),
-        current:['malteser-keymanager:'+main+':5.1.0','malteser-mobil-terminal:'+terminal+':5.1.0'],
+        current:['malteser-keymanager:'+main+':5.1.1','malteser-mobil-terminal:'+terminal+':5.1.1'],
         unrelated
       };
-    },process.env.KM_PRIOR_CACHE??'5.0.6');
+    },process.env.KM_PRIOR_CACHE??'5.1.0');
     assert.equal(cacheNames.previous.length,2);
     const key=configKey('/');
     const snapshot=await page.evaluate(key=>localStorage.getItem(key),key);
@@ -475,11 +475,11 @@ test('PWA-Update ersetzt alte Caches und behält die Einstellungen',{timeout:300
     await page.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});
     await Promise.all([page.waitForEvent('framenavigated',{predicate:frame=>frame===page.mainFrame()}),
       click(page,'Anwendung aktualisieren')]);
-    await page.getByText('Version 5.1.0',{exact:true}).waitFor();
+    await page.getByText('Version 5.1.1',{exact:true}).waitFor();
     await terminal.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});
     await Promise.all([terminal.waitForEvent('framenavigated',{predicate:frame=>frame===terminal.mainFrame()}),
       click(terminal,'Terminal aktualisieren')]);
-    await terminal.getByText('Version 5.1.0',{exact:true}).waitFor();
+    await terminal.getByText('Version 5.1.1',{exact:true}).waitFor();
     assert.equal(await terminal.title(),'Malteser KeyManager');
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),snapshot);
     assert.equal(await page.title(),'Malteser KeyManager');
@@ -493,8 +493,8 @@ test('PWA-Update ersetzt alte Caches und behält die Einstellungen',{timeout:300
         !!await mobile.match('/js/model-core.mjs'),!!await app.match('/js/app-beta4.mjs')];
     },cacheNames.current),[true,true,true,false]);
     await context.setOffline(true);await page.reload();await terminal.reload();
-    await page.getByText('Version 5.1.0',{exact:true}).waitFor();
-    await terminal.getByText('Version 5.1.0',{exact:true}).waitFor();
+    await page.getByText('Version 5.1.1',{exact:true}).waitFor();
+    await terminal.getByText('Version 5.1.1',{exact:true}).waitFor();
   } finally {await rm(marker,{force:true});await context.close();}
 });
 
@@ -1423,7 +1423,7 @@ test('Installation im Unterordner startet ohne Konto und verweigert ungeeignete 
   const context=await browser.newContext();
   try{
     const page=await app(context,'/alternate/');
-    await page.getByText('Version 5.1.0',{exact:true}).waitFor();
+    await page.getByText('Version 5.1.1',{exact:true}).waitFor();
     assert.equal(await page.title(),'Malteser KeyManager');
     assert.equal(await page.evaluate(async()=>!!await navigator.serviceWorker.getRegistration()),true);
   }finally{await context.close();}
@@ -1444,7 +1444,7 @@ test('PWA aktiviert keinen Cache mit abweichender Ressource',async()=>{
       });
     });
     assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller),null);
-    assert.ok(!(await page.evaluate(()=>caches.keys())).some(name=>name.endsWith(':5.1.0')));
+    assert.ok(!(await page.evaluate(()=>caches.keys())).some(name=>name.endsWith(':5.1.1')));
   }finally{await context.close();await rm(marker,{force:true});}
 });
 
@@ -1599,7 +1599,7 @@ test('Shared-Hosting erkennt übergeordneten Webordner und hält die automatisch
   assert.deepEqual(await readdir(formerlyPublic),[]);
 });
 
-test('5.0.6-Update behält den privaten Kontostand und erlaubt persönliche Automatikoptionen',{skip:!process.env.KM_PRIOR_INSTALLATION},async()=>{
+test('5.1.0-Update behält den privaten Kontostand und erlaubt persönliche Automatikoptionen',{skip:!process.env.KM_PRIOR_INSTALLATION},async()=>{
   const marker=join(temp,'prior'),header={Cookie:operatorCookie};
   await writeFile(marker,'1');
   let old;
@@ -1692,7 +1692,7 @@ test('Anmeldepasswort öffnet verschlüsselten Bestand einmalig oder fragt das s
   }finally{await save(original.personal);}
 });
 
-test('Oberfläche 5.1.0: Register, Suche, Dialog, Halteabbruch und reduzierte Bewegung',{timeout:35000},async()=>{
+test('Oberfläche 5.1.1: Register, Suche, Dialog, Halteabbruch und reduzierte Bewegung',{timeout:35000},async()=>{
   for(const mobile of [false,true]){
     const context=await browser.newContext({serviceWorkers:'block',reducedMotion:mobile?'reduce':'no-preference',
       viewport:mobile?{width:390,height:844}:{width:1280,height:940}});
@@ -1811,11 +1811,15 @@ test('Updateverwaltung ist für Administratoren auf iPhone- und iPad-Viewports e
     try{
       const page=await app(context);
       await page.getByRole('button',{name:'synthetic',exact:true}).waitFor();
-      await click(page,'Einstellungen');
-      if(await page.getByLabel('Einstellungsbereich').isVisible())
-        await page.getByLabel('Einstellungsbereich').selectOption({label:'Updates & Wiederherstellung'});
-      else await click(page,'Updates & Wiederherstellung');
-      await page.getByText('Installiert: 5.1.0',{exact:false}).waitFor();
+      if(viewport.width===390){
+        await click(page,'Version 5.1.1 – Updates & Wiederherstellung öffnen');
+      }else{
+        await click(page,'Einstellungen');
+        if(await page.getByLabel('Einstellungsbereich').isVisible())
+          await page.getByLabel('Einstellungsbereich').selectOption({label:'Updates & Wiederherstellung'});
+        else await click(page,'Updates & Wiederherstellung');
+      }
+      await page.getByText('Installiert: 5.1.1',{exact:false}).waitFor();
       await page.getByText('Manuelles Update erforderlich.',{exact:true}).waitFor();
       assert.equal(await page.getByRole('button',{name:'Update installieren',exact:true}).isEnabled(),false);
       const settings=page.locator('#settingsDialog');
