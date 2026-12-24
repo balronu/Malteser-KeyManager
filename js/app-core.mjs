@@ -38,7 +38,7 @@ let config, setup=false, profile, tx, dirty=false, revision=0, issued=null, gene
 let series=false, storageError='';
 const canvases=new Map(), externalDates=new Map(), externalReceipts=new Map();
 const terminalState=el('span','Terminal nicht verbunden');
-terminalState.className='km-terminal-status';terminalState.setAttribute('role','status');
+terminalState.className='km-terminal-status km-status-chip';terminalState.setAttribute('role','status');
 
 function modal(title,...children) {
   const compactSave=['Bestand aktualisiert','Projektdatei sichern','Projektdatei herunterladen','Speichern fehlgeschlagen'].includes(title);
@@ -366,7 +366,7 @@ function matchingType(item) {
   return profile.types.find(t=>t.id===item.type&&t.enabled);
 }
 const terminal=desktopTerminal({state:(message,connected)=>{
-  terminalState.textContent=message;terminalState.classList.toggle('connected',connected);
+  terminalState.textContent=message;terminalState.dataset.kind=connected?'good':'idle';
 },onScan:(raw,source)=>routeScan(raw,source),policy:()=>mobilePolicy(),organization:()=>profile?.name});
 function mobilePolicy() {
   return {qr:feature(profile,'mobileQR'),nfc:feature(profile,'mobileNFC'),sign:feature(profile,'mobileSign')};

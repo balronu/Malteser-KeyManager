@@ -1,6 +1,6 @@
-# Malteser KeyManager 5.0.5 installieren
+# Malteser KeyManager 5.0.6 installieren
 
-Das vollständige Installationspaket herunterladen und entpacken. Eine vorhandene 5.0.4-Installation lässt sich durch Überschreiben des Anwendungsordners aktualisieren.
+Das vollständige Installationspaket herunterladen und entpacken. Eine vorhandene 5.0.5-Installation lässt sich durch Überschreiben des Anwendungsordners aktualisieren.
 
 ## In wenigen Schritten einrichten
 
@@ -15,6 +15,12 @@ Das vollständige Installationspaket herunterladen und entpacken. Eine vorhanden
 Sichere den Anwendungsordner, Projekte und gegebenenfalls den privaten Serverdatenordner. Gleiche offene KleverKey-Teilbuchungen ab. Entpacke die ZIP und überschreibe den bisherigen Anwendungsordner mit allen enthaltenen Dateien. Lass den privaten Serverdatenordner an seinem bisherigen Ort.
 
 Öffne die Anwendung unter HTTPS. Aktiviere ein angebotenes Update nach Abschluss des laufenden Vorgangs. Aktualisiere das Mobil-Terminal ebenfalls und kopple es bei Bedarf neu. Bereits eingerichtete Serverkonten bleiben erhalten. Bestehende Browsereinstellungen stehen am gleichen Installationsort weiterhin zur Verfügung. Beim Wechsel von Gerät oder Browser kann eine erneute Freigabe für Projektdatei oder PDF-Zielordner nötig sein. [Migration im Detail](MIGRATION_5.0.3.md)
+
+## Wenn die Anmeldung nach dem Update fehlschlägt
+
+Öffne die Anwendung direkt unter ihrer HTTPS-Adresse. Verwende dieselbe Adresse wie bisher, einschließlich Unterordner und gegebenenfalls `www`. Aktualisiere auch die installierte Web-App und das Mobil-Terminal, sobald ein Update angeboten wird.
+
+Zeigt die Website bereits die neue Version und schlägt die Anmeldung weiterhin fehl, prüfe im Hosting-Dateimanager, ob auch die PHP-Dateien aus dem ZIP im Anwendungsordner angekommen sind. Bitte den Anbieter bei Bedarf, den PHP-Cache (OPcache) dieser Website zu aktualisieren. Der private Datenordner bleibt beim Aktualisieren an seinem bisherigen Ort.
 
 ## Wenn das Hosting keinen geschützten Speicher anbietet
 

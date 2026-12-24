@@ -71,10 +71,9 @@ button:disabled, button.secondary:disabled, button[aria-pressed="true"]:disabled
 .km-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0 }
 .km-tools button { width: 100%; padding-inline: 6px; font-size: 14px }
 .km-toolbar .km-series { min-height: 34px; padding-inline: 6px; font-size: 14px; white-space: nowrap }
-.km-terminal-status { display: flex; align-items: baseline; gap: 6px; padding-inline: 6px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere }
+.km-terminal-status { display: inline-flex; align-items: center; justify-self: start; gap: 6px; font-size: 12px; overflow-wrap: anywhere }
 .km-terminal-status::before { content: ''; width: 8px; height: 8px; flex: none; border-radius: 50%; background: #767378 }
-.km-terminal-status.connected { color: #17643a }
-.km-terminal-status.connected::before { background: #16803e }
+.km-terminal-status[data-kind=good]::before { background: #16803e }
 .km-toolbar > #kmUpdate { justify-self: start }
 @media (min-width: 700px) and (min-height: 501px) {
   .km-toolbar { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px }
@@ -344,8 +343,11 @@ dialog.compact-save .dialog-foot { flex:none; }
 
 .field-error { display: block; color: #34343a; font-weight: 600; margin-block: 4px; overflow-wrap: anywhere }
 
-.km-workspace-switches { display: flex; flex-wrap: wrap; column-gap: 12px; }
-.km-toolbar .km-workspace-switches .km-series { white-space: normal; }
+.km-workspace-switches { display: flex; flex-wrap: wrap; gap: 4px 12px }
+.km-toolbar .km-workspace-switches .km-series { min-height: 44px; overflow-wrap: normal; word-break: normal }
+@media (max-width: 699px) {
+  .km-workspace-switches { flex-direction: column; align-items: flex-start }
+}
 
 /* Shared interaction styles. The native controls keep their semantics and focus. */
 label.km-toggle { position: relative; gap: 9px; min-height: 40px }

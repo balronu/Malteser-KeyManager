@@ -7,9 +7,12 @@ function serverTransport(): void {
     if (empty($_SERVER['HTTPS']) || strtolower((string)$_SERVER['HTTPS'])==='off' ||
         !preg_match('/^[a-z0-9.\[\]:-]+$/D',$host) ||
         ($_SERVER['HTTP_ORIGIN']??'')!=='https://'.$host ||
-        ($_SERVER['HTTP_X_KEYMANAGER_PROTOCOL']??'')!=='5.0.5' ||
         ($_SERVER['HTTP_SEC_FETCH_SITE']??'same-origin')!=='same-origin') {
-        serverError(403,'Eine sichere Anfrage aus diesem Installationsordner ist erforderlich.');
+        serverError(403,'Bitte öffne den KeyManager direkt über seine HTTPS-Adresse und versuche es erneut.');
+    }
+    // Transport identifiers change only when the request contract changes.
+    if (!in_array($_SERVER['HTTP_X_KEYMANAGER_PROTOCOL']??'',['5.0.5','5.0.4'],true)) {
+        serverError(403,'Browser und Server verwenden verschiedene KeyManager-Stände. Bitte aktualisiere die Web-App und prüfe das vollständige Hochladen des Installationspakets.');
     }
 }
 

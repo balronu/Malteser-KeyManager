@@ -1,5 +1,11 @@
 # Änderungsübersicht
 
+## 5.0.6 Stable – Anmeldekorrektur und mobile Darstellung
+
+- Browser- und PHP-Version können beim Aktualisieren auseinanderliegen. Der KeyManager erkennt die beiden geprüften Anfrageprotokolle der Vorversionen über eine reine Statusabfrage. Anmeldung, Sitzungsprüfung und Herkunftskontrolle gelten weiterhin für jede geschützte Anfrage.
+- Serienausgabe und KleverKey-Produktivmodus stehen auf Smartphones untereinander. Der Terminalstatus verwendet dieselbe Darstellung wie die übrigen Statusanzeigen.
+- Beide PWA-Caches, Installationshinweise und Gesamthandbuch aktualisiert.
+
 ## 5.0.5 Stable – Design- und Bedienungsupdate
 
 - Einheitliche Schalter, animierte Register, kurze Dialogübergänge und Systemoption für reduzierte Bewegung.

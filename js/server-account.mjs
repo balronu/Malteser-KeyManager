@@ -1,15 +1,19 @@
 import {button,details,dialogLayout,download,el,group,label,select,loadingNotice,showWhile,confirmCritical,searchField,searchMatch,animateTabs} from './ui.mjs';
 
-export const serverHeaders={'Content-Type':'application/json','X-KeyManager-Protocol':'5.0.5'};
+const protocolHeader='X-KeyManager-Protocol';
+const legacyProtocol='5.0.4';
+const legacyTransportError='Eine sichere Anfrage aus diesem Installationsordner ist erforderlich.';
+// Keep the request contract independent of the app and cache versions.
+export const serverHeaders={'Content-Type':'application/json',[protocolHeader]:'5.0.5'};
 let current=null, pending;
 export const operatorState=()=>current;
 
-export async function serverAccount(action,data={}) {
+async function requestAccount(action,data,headers=serverHeaders) {
   let response;
   try {
     response=await fetch(new URL('../server-settings.php',import.meta.url),{
       method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
-      headers:serverHeaders,body:JSON.stringify({action,...data}),signal:AbortSignal.timeout(15000)
+      headers,body:JSON.stringify({action,...data}),signal:AbortSignal.timeout(15000)
     });
   } catch {
     throw Error('Server nicht erreichbar. Lokales Arbeiten bleibt verfügbar.');
@@ -22,6 +26,10 @@ export async function serverAccount(action,data={}) {
   return result;
 }
 
+export function serverAccount(action,data={}) {
+  return requestAccount(action,data);
+}
+
 export function remember(value) {
   current=value;
   document.dispatchEvent(new CustomEvent('km-account-state',{detail:value}));
@@ -29,7 +37,21 @@ export function remember(value) {
 }
 
 export async function accountStatus() {
-  const result=await serverAccount('status');
+  let result;
+  try {
+    result=await serverAccount('status');
+  } catch(error) {
+    if(error.status!==403||error.message!==legacyTransportError||serverHeaders[protocolHeader]===legacyProtocol)throw error;
+    // Only the read-only status call may retry. The older server still checks
+    // HTTPS, Origin, fetch metadata and any credentials for each request.
+    try {
+      result=await requestAccount('status',{}, {...serverHeaders,[protocolHeader]:legacyProtocol});
+    } catch(retry) {
+      if(retry.status!==403||retry.message!==legacyTransportError)throw retry;
+      throw Object.assign(Error('Der Server hat die sichere Verbindung abgelehnt. Bitte öffne den KeyManager direkt über seine HTTPS-Adresse und prüfe, ob das Update vollständig eingespielt wurde.'),{status:403});
+    }
+    serverHeaders[protocolHeader]=legacyProtocol;
+  }
   if(result.settings||current) remember(result.settings);
   return result;
 }

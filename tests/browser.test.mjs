@@ -217,7 +217,7 @@ test('Browser bucht lokal, speichert PDF und Projekt, erstellt danach ein histor
   try{
     const page=await app(context);
     assert.equal(await page.title(),'Malteser KeyManager');
-    await page.getByText('Version 5.0.5',{exact:true}).waitFor();
+    await page.getByText('Version 5.0.6',{exact:true}).waitFor();
     await configureFolder(page);await openProject(page,true);await draft(page);
     await page.getByLabel(/^Vorgangsdatum/).fill('13.02.2025');await sign(page);
     await click(page,'Buchen und speichern');
@@ -461,10 +461,10 @@ test('PWA-Update ersetzt alte Caches und behält die Einstellungen',{timeout:300
         previous:[...await caches.keys()].filter(name=>
           name==='malteser-keymanager:'+main+':'+priorVersion||
           name==='malteser-mobil-terminal:'+terminal+':'+priorVersion),
-        current:['malteser-keymanager:'+main+':5.0.5','malteser-mobil-terminal:'+terminal+':5.0.5'],
+        current:['malteser-keymanager:'+main+':5.0.6','malteser-mobil-terminal:'+terminal+':5.0.6'],
         unrelated
       };
-    },process.env.KM_PRIOR_CACHE??'5.0.4-arbeitsbereich');
+    },process.env.KM_PRIOR_CACHE??'5.0.5');
     assert.equal(cacheNames.previous.length,2);
     const key=configKey('/');
     const snapshot=await page.evaluate(key=>localStorage.getItem(key),key);
@@ -472,11 +472,11 @@ test('PWA-Update ersetzt alte Caches und behält die Einstellungen',{timeout:300
     await page.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});
     await Promise.all([page.waitForEvent('framenavigated',{predicate:frame=>frame===page.mainFrame()}),
       click(page,'Anwendung aktualisieren')]);
-    await page.getByText('Version 5.0.5',{exact:true}).waitFor();
+    await page.getByText('Version 5.0.6',{exact:true}).waitFor();
     await terminal.evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});
     await Promise.all([terminal.waitForEvent('framenavigated',{predicate:frame=>frame===terminal.mainFrame()}),
       click(terminal,'Terminal aktualisieren')]);
-    await terminal.getByText('Version 5.0.5',{exact:true}).waitFor();
+    await terminal.getByText('Version 5.0.6',{exact:true}).waitFor();
     assert.equal(await terminal.title(),'Malteser KeyManager');
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),snapshot);
     assert.equal(await page.title(),'Malteser KeyManager');
@@ -490,8 +490,8 @@ test('PWA-Update ersetzt alte Caches und behält die Einstellungen',{timeout:300
         !!await mobile.match('/js/model-core.mjs'),!!await app.match('/js/app-beta4.mjs')];
     },cacheNames.current),[true,true,true,false]);
     await context.setOffline(true);await page.reload();await terminal.reload();
-    await page.getByText('Version 5.0.5',{exact:true}).waitFor();
-    await terminal.getByText('Version 5.0.5',{exact:true}).waitFor();
+    await page.getByText('Version 5.0.6',{exact:true}).waitFor();
+    await terminal.getByText('Version 5.0.6',{exact:true}).waitFor();
   } finally {await rm(marker,{force:true});await context.close();}
 });
 
@@ -1082,6 +1082,45 @@ test('PHP-Endpunkte lehnen fehlende Betreiberberechtigung und unsicheren Transpo
     {'X-KM-Test-Denial':'1'})).status,401);
 });
 
+test('Safari-Transport prüft HTTPS, Origin, Fetch-Metadaten und kompatible Kennungen ohne Referer',async()=>{
+  const status=async headers=> (await endpoint('server-settings.php',{action:'status'},headers)).status;
+  assert.equal(await status({'Sec-Fetch-Site':'same-origin'}),200);
+  assert.equal(await status({'X-KeyManager-Protocol':'5.0.4'}),200);
+  for(const headers of [
+    {Origin:'null',Referer:origin+'/'},
+    {Origin:'',Referer:origin+'/'},
+    {Origin:'https://example.invalid'},
+    {'Sec-Fetch-Site':'cross-site'},
+    {'X-KM-Test-No-Https':'1'},
+    {'X-KeyManager-Protocol':'unknown'},
+    {'X-KeyManager-Protocol':''}
+  ]) assert.equal(await status(headers),403);
+});
+
+test('Safari-Transport erkennt einen alten PHP-Stand über Status und wiederholt keinen Login',async()=>{
+  const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},isMobile:false,hasTouch:true});
+  const calls=[];
+  try{
+    await context.route('**/server-settings.php',async route=>{
+      const request=route.request(),action=request.postDataJSON().action;
+      const identifier=request.headers()['x-keymanager-protocol'];
+      calls.push([action,identifier]);
+      if(identifier==='5.0.5') {
+        await route.fulfill({status:403,json:{error:'Eine sichere Anfrage aus diesem Installationsordner ist erforderlich.'}});
+      } else await route.continue();
+    });
+    const page=await app(context);
+    await page.getByRole('button',{name:'synthetic',exact:true}).waitFor();
+    assert.deepEqual(calls,[['status','5.0.5'],['status','5.0.4']]);
+    assert.equal(await page.evaluate(async()=>{
+      const {serverAccount}=await import('/js/server-account.mjs');
+      try { await serverAccount('login',{user:'synthetic',password:'incorrect-test-password'}); } catch(error) { return error.status; }
+    }),401);
+    assert.deepEqual(calls.at(-1),['login','5.0.4']);
+    assert.equal(calls.filter(([action])=>action==='login').length,1);
+  }finally{await context.close();}
+});
+
 test('Serverkonten verweigern fremde Rollen und schützen den letzten Administrator',async()=>{
   const admin={Cookie:operatorCookie};
   const add=await endpoint('server-settings.php',{action:'account',user:'reader-test',role:'reader',enabled:true,
@@ -1381,7 +1420,7 @@ test('Installation im Unterordner startet ohne Konto und verweigert ungeeignete 
   const context=await browser.newContext();
   try{
     const page=await app(context,'/alternate/');
-    await page.getByText('Version 5.0.5',{exact:true}).waitFor();
+    await page.getByText('Version 5.0.6',{exact:true}).waitFor();
     assert.equal(await page.title(),'Malteser KeyManager');
     assert.equal(await page.evaluate(async()=>!!await navigator.serviceWorker.getRegistration()),true);
   }finally{await context.close();}
@@ -1402,7 +1441,7 @@ test('PWA aktiviert keinen Cache mit abweichender Ressource',async()=>{
       });
     });
     assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller),null);
-    assert.ok(!(await page.evaluate(()=>caches.keys())).some(name=>name.endsWith(':5.0.5')));
+    assert.ok(!(await page.evaluate(()=>caches.keys())).some(name=>name.endsWith(':5.0.6')));
   }finally{await context.close();await rm(marker,{force:true});}
 });
 
@@ -1557,12 +1596,12 @@ test('Shared-Hosting erkennt übergeordneten Webordner und hält die automatisch
   assert.deepEqual(await readdir(formerlyPublic),[]);
 });
 
-test('5.0.4-Update behält den privaten Kontostand und erlaubt persönliche Automatikoptionen',{skip:!process.env.KM_PRIOR_INSTALLATION},async()=>{
+test('5.0.5-Update behält den privaten Kontostand und erlaubt persönliche Automatikoptionen',{skip:!process.env.KM_PRIOR_INSTALLATION},async()=>{
   const marker=join(temp,'prior'),header={Cookie:operatorCookie};
   await writeFile(marker,'1');
   let old;
   try {
-    const response=await endpoint('server-settings.php',{action:'status'},{...header,'X-KeyManager-Protocol':'5.0.4'});
+    const response=await endpoint('server-settings.php',{action:'status'},{...header,'X-KeyManager-Protocol':'5.0.5'});
     assert.equal(response.status,200);
     old=(await response.json()).settings;
   }finally{await rm(marker);}
@@ -1650,7 +1689,7 @@ test('Anmeldepasswort öffnet verschlüsselten Bestand einmalig oder fragt das s
   }finally{await save(original.personal);}
 });
 
-test('Oberfläche 5.0.5: Register, Suche, Dialog, Halteabbruch und reduzierte Bewegung',{timeout:35000},async()=>{
+test('Oberfläche 5.0.6: Register, Suche, Dialog, Halteabbruch und reduzierte Bewegung',{timeout:35000},async()=>{
   for(const mobile of [false,true]){
     const context=await browser.newContext({serviceWorkers:'block',reducedMotion:mobile?'reduce':'no-preference',
       viewport:mobile?{width:390,height:844}:{width:1280,height:940}});
@@ -1662,6 +1701,12 @@ test('Oberfläche 5.0.5: Register, Suche, Dialog, Halteabbruch und reduzierte Be
       await click(modes,'Ausgabe');
       await page.getByLabel('Serienausgabe',{exact:true}).check();
       assert.equal(await page.getByLabel('Serienausgabe',{exact:true}).isChecked(),true);
+      const switches=page.locator('.km-workspace-switches');
+      assert.equal(await switches.evaluate(n=>getComputedStyle(n).flexDirection),mobile?'column':'row');
+      assert.equal(await switches.locator('.km-series').first().evaluate(n=>getComputedStyle(n).whiteSpace),'nowrap');
+      const terminalBadge=page.locator('.km-terminal-status.km-status-chip');
+      assert.match(await terminalBadge.textContent(),/Terminal nicht verbunden/);
+      assert.notEqual(await terminalBadge.evaluate(n=>getComputedStyle(n).backgroundColor),'rgba(0, 0, 0, 0)');
       if(mobile){
         assert.equal(await page.locator('.km-toggle-track').first().evaluate(n=>getComputedStyle(n).transitionDuration),'0s');
         assert.equal(await page.locator('#workspace').evaluate(n=>n.scrollWidth<=n.clientWidth),true);

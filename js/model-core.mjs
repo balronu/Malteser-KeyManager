@@ -1,4 +1,4 @@
-export const VERSION = '5.0.5';
+export const VERSION = '5.0.6';
 export const APP_NAME = 'Malteser KeyManager';
 export const CONFIG_KEY = 'malteser-keymanager:config:v4';
 export const configKey = pathname => CONFIG_KEY+':beta5:'+pathname.slice(0,pathname.lastIndexOf('/')+1);
